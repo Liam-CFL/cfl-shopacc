@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CFLSHOP — Sàn Giao Dịch Acc Crossfire Legends #1 Việt Nam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;0,800;1,700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* ────────── TOKENS ────────── */
+:root{
+  --red:    #e8192c;
+  --red2:   #ff3347;
+  --red3:   #c01020;
+  --dark:   #0d0d0f;
+  --dark2:  #111114;
+  --dark3:  #18181d;
+  --dark4:  #202028;
+  --border: #2a2a35;
+  --border2:#38384a;
+  --gold:   #f5b800;
+  --gold2:  #ffd44a;
+  --blue:   #0ea5e9;
+  --green:  #22c55e;
+  --text:   #f0f0f5;
+  --text2:  #a0a0b8;
+  --text3:  #606078;
+  --shadow: 0 8px 40px rgba(0,0,0,.7);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Nunito',sans-serif;background:var(--dark);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* scanline texture */
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.03) 2px,rgba(0,0,0,.03) 4px);
+}
+
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--dark)}
+::-webkit-scrollbar-thumb{background:var(--red);border-radius:2px}
+
+/* ────────── TOAST ────────── */
+#toasts{position:fixed;top:80px;right:16px;z-index:9000;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--dark3);border:1px solid var(--border2);border-left:3px solid var(--red);
+  color:var(--text);padding:11px 18px;border-radius:6px;font-size:13px;font-weight:600;
+  animation:tIn .3s ease;min-width:250px;box-shadow:var(--shadow);pointer-events:all}
+.toast.ok{border-left-color:var(--green)}.toast.warn{border-left-color:var(--gold)}.toast.err{border-left-color:var(--red)}
+@keyframes tIn{from{transform:translateX(110%);opacity:0}to{transform:none;opacity:1}}
+
+/* ────────── NAV ────────── */
+#nav{position:fixed;top:0;width:100%;z-index:800;height:62px;
+  background:rgba(13,13,15,.96);backdrop-filter:blur(12px);
+  border-bottom:2px solid var(--red3);
+  display:flex;align-items:center;padding:0 24px;gap:16px;
+  box-shadow:0 2px 20px rgba(232,25,44,.2)}
+.nav-logo{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:800;
+  color:#fff;text-decoration:none;letter-spacing:2px;white-space:nowrap;
+  display:flex;align-items:center;gap:6px}
+.nav-logo .dot{color:var(--red);font-size:10px;vertical-align:super}
+.nav-logo small{font-size:10px;font-weight:400;color:var(--text3);display:block;letter-spacing:4px;margin-top:-6px}
+.nav-sep{width:1px;height:26px;background:var(--border2);flex-shrink:0}
+.nav-links{display:flex;gap:2px;flex:1}
+.nl{background:none;border:none;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;
+  color:var(--text3);padding:6px 14px;cursor:pointer;border-radius:4px;
+  letter-spacing:.3px;transition:.15s;text-transform:uppercase}
+.nl:hover,.nl.on{color:#fff;background:rgba(232,25,44,.12)}
+.nl.on{color:var(--red2)}
+.nav-r{display:flex;align-items:center;gap:10px;margin-left:auto;flex-shrink:0}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 20px;border-radius:5px;
+  font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;cursor:pointer;border:none;
+  transition:.15s;letter-spacing:.3px;text-transform:uppercase}
+.btn-red{background:linear-gradient(135deg,var(--red3),var(--red2));color:#fff;box-shadow:0 4px 16px rgba(232,25,44,.3)}
+.btn-red:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn-outline{background:none;border:1px solid var(--border2);color:var(--text2)}
+.btn-outline:hover{border-color:var(--red);color:var(--red)}
+.btn-gold{background:linear-gradient(135deg,#c47f00,var(--gold),#c47f00);background-size:200%;color:#111;font-weight:800}
+.btn-gold:hover{background-position:100%}
+.btn-dark{background:var(--dark4);border:1px solid var(--border);color:var(--text2)}
+.btn-dark:hover{border-color:var(--red);color:#fff}
+.btn-green{background:linear-gradient(135deg,#16a34a,var(--green));color:#fff}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-lg{padding:12px 32px;font-size:15px}
+.btn[disabled]{opacity:.4;cursor:not-allowed;pointer-events:none}
+
+/* User */
+.u-pill{display:flex;align-items:center;gap:8px;background:var(--dark3);border:1px solid var(--border2);
+  border-radius:6px;padding:5px 12px 5px 5px;cursor:pointer;position:relative}
+.u-av{width:32px;height:32px;border-radius:4px;background:linear-gradient(135deg,var(--red3),var(--red2));
+  display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed';font-size:16px;font-weight:700;color:#fff}
+.u-name{font-size:13px;font-weight:700;color:var(--text)}
+.u-drop{position:absolute;top:calc(100%+8px);right:0;background:var(--dark3);border:1px solid var(--border2);
+  border-top:2px solid var(--red);border-radius:6px;min-width:200px;
+  box-shadow:var(--shadow);display:none;overflow:hidden;z-index:100}
+.u-drop.show{display:block}
+.di{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;font-weight:600;
+  color:var(--text2);cursor:pointer;border-bottom:1px solid var(--border);transition:.1s}
+.di:last-child{border:none}.di:hover{background:var(--dark4);color:var(--red2)}
+.di i{width:16px;font-size:12px;text-align:center}
+
+.bell{background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:6px;position:relative;transition:.15s}
+.bell:hover{color:var(--red)}
+.bdot{position:absolute;top:4px;right:4px;width:7px;height:7px;background:var(--red);
+  border-radius:50%;border:2px solid var(--dark);display:none}
+
+/* Tags */
+.tag{font-size:10px;font-weight:800;padding:2px 8px;border-radius:3px;letter-spacing:.8px;text-transform:uppercase}
+.tag-new{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.3)}
+.tag-hot{background:rgba(245,184,0,.15);color:var(--gold);border:1px solid rgba(245,184,0,.3)}
+.tag-sold{background:rgba(232,25,44,.15);color:var(--red2);border:1px solid rgba(232,25,44,.3)}
+.tag-admin{background:rgba(14,165,233,.15);color:var(--blue);border:1px solid rgba(14,165,233,.3)}
+.tag-gdtg{background:rgba(245,184,0,.15);color:var(--gold2);border:1px solid rgba(245,184,0,.3)}
+.tag-vip{background:linear-gradient(135deg,rgba(232,25,44,.3),rgba(245,184,0,.3));color:var(--gold2);border:1px solid rgba(245,184,0,.4)}
+
+/* ────────── PAGES ────────── */
+.page{display:none;padding-top:62px;min-height:100vh}
+.page.on{display:block}
+
+/* ────────── HERO ────────── */
+.hero{position:relative;overflow:hidden;height:520px;display:flex;align-items:center}
+.hero-bg{position:absolute;inset:0;
+  background:linear-gradient(135deg,#1a0008 0%,#0d0d0f 40%,#080d1a 100%)}
+.hero-particles{position:absolute;inset:0;overflow:hidden}
+.p{position:absolute;border-radius:50%;animation:pfloat linear infinite}
+@keyframes pfloat{0%{transform:translateY(100vh) scale(0);opacity:0}10%{opacity:.6}90%{opacity:.3}100%{transform:translateY(-20vh) scale(1);opacity:0}}
+.hero-glow{position:absolute;width:600px;height:600px;border-radius:50%;
+  background:radial-gradient(circle,rgba(232,25,44,.15) 0%,transparent 70%);
+  left:-100px;top:-100px;animation:pulse 4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.1);opacity:1}}
+.hero-lines{position:absolute;inset:0;
+  background-image:linear-gradient(rgba(232,25,44,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(232,25,44,.04) 1px,transparent 1px);
+  background-size:50px 50px}
+.hero-inner{position:relative;z-index:2;padding:0 24px 0 48px;max-width:700px}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;
+  background:rgba(232,25,44,.12);border:1px solid rgba(232,25,44,.3);
+  border-radius:20px;padding:5px 16px;font-size:11px;font-weight:800;
+  color:var(--red2);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:20px}
+.hero-badge::before{content:'';width:6px;height:6px;background:var(--red2);border-radius:50%;animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.hero h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(44px,7vw,92px);
+  font-weight:800;line-height:.95;letter-spacing:1px;margin-bottom:16px;
+  text-shadow:0 2px 30px rgba(0,0,0,.8)}
+.hero h1 em{font-style:italic;color:var(--red2);display:block}
+.hero h1 span{color:var(--gold)}
+.hero-desc{font-size:15px;color:var(--text2);line-height:1.7;max-width:460px;margin-bottom:28px}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+.hero-right{position:absolute;right:0;top:0;bottom:0;width:45%;
+  display:flex;align-items:center;justify-content:center;z-index:2}
+.hero-card-stack{position:relative;width:320px;height:380px}
+.hero-card-stack .hc{position:absolute;background:var(--dark3);border:1px solid var(--border2);
+  border-radius:12px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.hc:nth-child(1){width:220px;height:290px;right:60px;top:20px;transform:rotate(6deg);z-index:1;opacity:.6}
+.hc:nth-child(2){width:240px;height:310px;right:30px;top:10px;transform:rotate(3deg);z-index:2;opacity:.8}
+.hc:nth-child(3){width:260px;height:340px;right:0;top:0;z-index:3;animation:hcFloat 4s ease-in-out infinite}
+@keyframes hcFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.hc-img{width:100%;height:65%;background:linear-gradient(135deg,#1a0510,#0a1020);
+  display:flex;align-items:center;justify-content:center;font-size:50px;position:relative;overflow:hidden}
+.hc-img::after{content:'';position:absolute;inset:0;
+  background:linear-gradient(0deg,var(--dark3) 0%,transparent 50%)}
+.hc-body{padding:12px}
+.hc-rank{font-size:10px;font-weight:800;color:var(--red2);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+.hc-name{font-family:'Barlow Condensed';font-size:16px;font-weight:700;margin-bottom:6px}
+.hc-price{font-family:'Barlow Condensed';font-size:22px;font-weight:800;color:var(--gold)}
+
+/* Stats strip */
+.stats-strip{background:var(--dark2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  padding:16px 24px;display:flex;justify-content:center;gap:0;flex-wrap:wrap}
+.sstat{text-align:center;padding:4px 40px;border-right:1px solid var(--border);position:relative}
+.sstat:last-child{border:none}
+.sstat-n{font-family:'Barlow Condensed';font-size:36px;font-weight:800;color:var(--red2);display:block;line-height:1}
+.sstat-l{font-size:11px;font-weight:700;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+
+/* ────────── SECTION ────────── */
+.sec{max-width:1280px;margin:0 auto;padding:36px 24px}
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.sec-title{font-family:'Barlow Condensed';font-size:26px;font-weight:800;letter-spacing:1px;
+  text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.sec-title::before{content:'';width:4px;height:26px;background:linear-gradient(180deg,var(--red2),var(--red3));border-radius:2px}
+.sec-more{font-size:12px;font-weight:700;color:var(--text3);letter-spacing:.5px;cursor:pointer;
+  display:flex;align-items:center;gap:4px;transition:.15s}
+.sec-more:hover{color:var(--red2)}
+
+/* ────────── CATEGORY CARDS ────────── */
+.cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.cat-card{position:relative;border-radius:10px;overflow:hidden;cursor:pointer;
+  height:180px;border:1px solid var(--border);transition:.2s;group}
+.cat-card:hover{border-color:var(--red);transform:translateY(-3px);box-shadow:0 12px 40px rgba(232,25,44,.15)}
+.cat-card-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:60px}
+.cat-card-overlay{position:absolute;inset:0;background:linear-gradient(0deg,rgba(13,13,15,.95) 0%,rgba(13,13,15,.3) 100%)}
+.cat-card-content{position:absolute;bottom:0;left:0;right:0;padding:14px}
+.cat-card-name{font-family:'Barlow Condensed';font-size:20px;font-weight:800;letter-spacing:.5px;margin-bottom:4px}
+.cat-card-count{font-size:11px;font-weight:700;color:var(--text3)}
+.cat-card-btn{position:absolute;top:12px;right:12px}
+
+/* ────────── ACC GRID ────────── */
+.acc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+
+/* Acc Card */
+.ac{background:var(--dark2);border:1px solid var(--border);border-radius:10px;
+  overflow:hidden;cursor:pointer;position:relative;transition:.2s;
+  display:flex;flex-direction:column}
+.ac:hover{border-color:rgba(232,25,44,.5);transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.ac-thumb{position:relative;aspect-ratio:16/9;background:var(--dark3);
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ac-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:.3s}
+.ac:hover .ac-thumb img{transform:scale(1.05)}
+.ac-thumb-ico{font-size:38px;opacity:.3}
+.ac-overlay{position:absolute;inset:0;background:linear-gradient(0deg,var(--dark2) 0%,transparent 50%)}
+.ac-badges{position:absolute;top:8px;left:8px;display:flex;gap:4px;flex-wrap:wrap}
+.ac-views{position:absolute;bottom:6px;right:8px;font-size:10px;font-weight:700;
+  color:rgba(255,255,255,.4);display:flex;align-items:center;gap:3px}
+.ac-body{padding:12px 14px;flex:1;display:flex;flex-direction:column}
+.ac-name{font-family:'Barlow Condensed';font-size:17px;font-weight:700;letter-spacing:.3px;
+  margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.ac-tags{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.ac-tag{font-size:10px;font-weight:700;color:var(--text3);background:var(--dark4);
+  border:1px solid var(--border);padding:2px 7px;border-radius:3px;display:inline-flex;align-items:center;gap:3px}
+.ac-tag i{font-size:9px}
+.ac-foot{display:flex;align-items:center;justify-content:space-between;margin-top:auto;
+  border-top:1px solid var(--border);padding-top:10px}
+.ac-price{font-family:'Barlow Condensed';font-size:26px;font-weight:800;color:var(--gold);line-height:1}
+.ac-price small{font-size:10px;color:var(--text3);font-family:'Nunito';font-weight:400}
+.ac-seller{font-size:11px;font-weight:600;color:var(--text3);display:flex;align-items:center;gap:3px;margin-top:2px}
+
+/* Rank colors */
+.r-ns{color:#ff6b00}.r-dg{color:var(--gold)}.r-tg{color:#a78bfa}.r-dc{color:var(--blue)}.r-th{color:var(--text2)}
+
+/* ────────── FILTER BAR ────────── */
+.fbar{background:var(--dark2);border-bottom:1px solid var(--border);
+  padding:12px 24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  position:sticky;top:62px;z-index:100}
+.fb{background:none;border:1px solid var(--border);color:var(--text3);padding:5px 14px;
+  border-radius:20px;font-size:12px;font-weight:700;letter-spacing:.5px;
+  text-transform:uppercase;cursor:pointer;font-family:'Nunito';transition:.15s}
+.fb:hover,.fb.on{border-color:var(--red);color:var(--red);background:rgba(232,25,44,.08)}
+.sort-sel{background:var(--dark3);border:1px solid var(--border2);color:var(--text2);
+  padding:5px 10px;border-radius:5px;font-size:12px;font-family:'Nunito';cursor:pointer;outline:none}
+.srch{margin-left:auto;display:flex;align-items:center;gap:7px;
+  background:var(--dark3);border:1px solid var(--border2);border-radius:6px;padding:6px 12px;min-width:200px}
+.srch i{font-size:12px;color:var(--text3)}
+.srch input{background:none;border:none;outline:none;color:var(--text);font-size:13px;font-family:'Nunito';width:100%}
+.srch input::placeholder{color:var(--text3)}
+
+/* ────────── MODAL ────────── */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.88);backdrop-filter:blur(4px);
+  z-index:1500;display:none;align-items:center;justify-content:center;padding:16px}
+.ov.show{display:flex}
+.modal{background:var(--dark2);border:1px solid var(--border2);
+  border-top:3px solid var(--red);border-radius:10px;
+  width:100%;max-width:460px;max-height:92vh;overflow-y:auto;position:relative}
+.modal-lg{max-width:660px}.modal-xl{max-width:900px}
+.mh{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.mt{font-family:'Barlow Condensed';font-size:20px;font-weight:800;letter-spacing:1px;color:var(--text)}
+.mc{background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;transition:.1s;line-height:1}
+.mc:hover{color:var(--red)}
+.mb{padding:20px 22px}
+.mf{padding:0 22px 20px;display:flex;gap:10px;justify-content:flex-end}
+
+/* Forms */
+.fg{margin-bottom:14px}
+.fl{display:block;font-size:11px;font-weight:800;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}
+.fc{width:100%;background:var(--dark3);border:1px solid var(--border2);border-radius:6px;
+  padding:9px 13px;color:var(--text);font-family:'Nunito';font-size:14px;outline:none;transition:.15s}
+.fc:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(232,25,44,.1)}
+.fc::placeholder{color:var(--text3)}
+select.fc{cursor:pointer}
+textarea.fc{resize:vertical;min-height:78px}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* Upload */
+.up-zone{border:2px dashed var(--border2);border-radius:8px;padding:26px 16px;text-align:center;
+  cursor:pointer;background:var(--dark3);transition:.2s}
+.up-zone:hover{border-color:var(--red);background:rgba(232,25,44,.04)}
+.up-zone i{font-size:26px;color:var(--text3);margin-bottom:8px;display:block}
+.up-zone p{font-size:13px;color:var(--text3)}
+.img-prev{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.prev-w{position:relative}
+.prev-w img{width:70px;height:52px;object-fit:cover;border-radius:4px;border:1px solid var(--border2);display:block}
+.prev-rm{position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;
+  background:var(--red);border:none;color:#fff;font-size:9px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center}
+.divider{display:flex;align-items:center;gap:10px;color:var(--text3);font-size:11px;
+  letter-spacing:1px;text-transform:uppercase;margin:14px 0}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ────────── GDTG PICKER ────────── */
+.go{background:var(--dark3);border:1px solid var(--border2);border-radius:8px;
+  padding:14px;display:flex;align-items:center;gap:12px;margin-bottom:10px;cursor:pointer;transition:.15s}
+.go:hover{border-color:rgba(232,25,44,.4)}.go.sel{border-color:var(--red);background:rgba(232,25,44,.06)}
+.go-av{width:44px;height:44px;border-radius:6px;background:linear-gradient(135deg,var(--red3),var(--red2));
+  display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed';font-size:20px;font-weight:800;color:#fff;flex-shrink:0}
+.go-name{font-size:14px;font-weight:800;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.go-meta{font-size:11px;color:var(--text3);font-weight:600}
+
+/* ────────── CHAT ────────── */
+.chat-wrap{border:1px solid var(--border2);border-radius:8px;overflow:hidden;height:380px;display:flex;flex-direction:column}
+.chat-hd{background:var(--dark3);border-bottom:1px solid var(--border);padding:10px 14px;
+  display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.chat-hd .dot{width:8px;height:8px;background:var(--green);border-radius:50%;animation:blink 1.5s ease-in-out infinite}
+.chat-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:74%;padding:9px 13px;border-radius:8px;font-size:13px;line-height:1.55;font-weight:600}
+.msg.me{align-self:flex-end;background:rgba(232,25,44,.18);border:1px solid rgba(232,25,44,.25);border-radius:8px 8px 0 8px}
+.msg.them{align-self:flex-start;background:var(--dark3);border:1px solid var(--border);border-radius:8px 8px 8px 0}
+.msg.sys{align-self:center;max-width:90%;background:rgba(245,184,0,.08);border:1px solid rgba(245,184,0,.2);
+  border-radius:8px;font-size:12px;color:var(--text2);text-align:center}
+.msg-who{font-size:10px;font-weight:800;color:var(--red2);letter-spacing:.5px;text-transform:uppercase;margin-bottom:3px}
+.msg-ts{font-size:10px;color:var(--text3);margin-top:3px}
+.chat-ft{border-top:1px solid var(--border);padding:10px;background:var(--dark3);display:flex;gap:8px}
+.chat-ft input{flex:1;background:var(--dark2);border:1px solid var(--border);border-radius:5px;
+  padding:8px 11px;color:var(--text);font-family:'Nunito';font-size:13px;outline:none}
+.chat-ft input:focus{border-color:var(--red)}
+
+/* ────────── TXN ────────── */
+.txn-item{background:var(--dark2);border:1px solid var(--border);border-radius:8px;
+  padding:13px 16px;display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.ti-ico{width:40px;height:40px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px}
+.ti-buy{background:rgba(34,197,94,.15);color:var(--green)}.ti-sell{background:rgba(245,184,0,.12);color:var(--gold)}.ti-pend{background:rgba(232,25,44,.12);color:var(--red2)}
+.sbadge{font-size:10px;font-weight:800;padding:2px 9px;border-radius:3px;letter-spacing:.8px;text-transform:uppercase}
+.sb-pend{background:rgba(232,25,44,.12);color:var(--red2);border:1px solid rgba(232,25,44,.3)}
+.sb-done{background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.3)}
+.sb-cancel{background:rgba(100,100,120,.15);color:var(--text3);border:1px solid var(--border)}
+
+/* ────────── BLOG CARDS ────────── */
+.blog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.bc{background:var(--dark2);border:1px solid var(--border);border-radius:10px;overflow:hidden;
+  cursor:pointer;transition:.2s}
+.bc:hover{border-color:rgba(232,25,44,.4);transform:translateY(-3px)}
+.bc-img{height:160px;background:linear-gradient(135deg,#1a0010,#0a0a20);
+  display:flex;align-items:center;justify-content:center;font-size:40px;position:relative;overflow:hidden}
+.bc-img img{width:100%;height:100%;object-fit:cover}
+.bc-body{padding:14px}
+.bc-cat{font-size:10px;font-weight:800;color:var(--red2);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.bc-title{font-family:'Barlow Condensed';font-size:17px;font-weight:700;line-height:1.3;
+  margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bc-meta{font-size:11px;color:var(--text3);display:flex;gap:10px}
+
+/* ────────── CTV SECTION ────────── */
+.ctv-banner{background:linear-gradient(135deg,var(--red3) 0%,#2a0010 50%,var(--dark2) 100%);
+  border:1px solid rgba(232,25,44,.3);border-radius:12px;padding:32px 36px;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  position:relative;overflow:hidden}
+.ctv-banner::before{content:'';position:absolute;right:-60px;top:-60px;width:300px;height:300px;
+  background:radial-gradient(circle,rgba(232,25,44,.2) 0%,transparent 70%)}
+.ctv-banner h2{font-family:'Barlow Condensed';font-size:32px;font-weight:800;letter-spacing:1px;line-height:1.1}
+.ctv-banner p{font-size:14px;color:rgba(255,255,255,.7);margin-top:6px;max-width:380px}
+.ctv-banner-r{display:flex;gap:12px;flex-shrink:0}
+
+/* ────────── PROFILE ────────── */
+.profile-hd{background:var(--dark2);border:1px solid var(--border2);border-top:3px solid var(--red);
+  border-radius:10px;padding:24px;display:flex;gap:18px;align-items:center;margin-bottom:18px}
+.p-av{width:72px;height:72px;border-radius:8px;background:linear-gradient(135deg,var(--red3),var(--red2));
+  display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed';font-size:30px;font-weight:800;color:#fff}
+.pst-row{display:flex;gap:22px;margin-top:10px}
+.pst{text-align:center}
+.pst-n{font-family:'Barlow Condensed';font-size:26px;font-weight:800;color:var(--red2)}
+.pst-l{font-size:10px;font-weight:800;color:var(--text3);letter-spacing:1px;text-transform:uppercase}
+
+/* ────────── GDTG PAGE ────────── */
+.gdtg-card{background:var(--dark2);border:1px solid var(--border);border-left:3px solid var(--red);
+  border-radius:8px;padding:18px;display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}
+.gc-av{width:54px;height:54px;border-radius:6px;background:linear-gradient(135deg,var(--red3),var(--gold));
+  display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed';font-size:22px;font-weight:800;color:#fff;flex-shrink:0}
+
+/* ────────── ADMIN TABLE ────────── */
+.atable{width:100%;border-collapse:collapse;font-size:13px}
+.atable th{text-align:left;padding:8px 12px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--text3);border-bottom:1px solid var(--border2);font-weight:800}
+.atable td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle}
+.atable tr:hover td{background:var(--dark3)}
+
+/* ────────── TABS ────────── */
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:20px}
+.tab{padding:9px 18px;cursor:pointer;font-size:12px;font-weight:800;color:var(--text3);
+  border-bottom:2px solid transparent;margin-bottom:-1px;letter-spacing:.5px;text-transform:uppercase;transition:.15s}
+.tab.on{color:var(--red2);border-bottom-color:var(--red)}
+.tab-pane{display:none}.tab-pane.on{display:block}
+
+/* ────────── SETUP BANNER ────────── */
+#setup-banner{background:linear-gradient(135deg,rgba(232,25,44,.1),rgba(13,13,15,.9));
+  border:1px solid rgba(232,25,44,.4);border-radius:10px;margin:16px 24px;padding:20px 24px}
+#setup-banner h3{font-family:'Barlow Condensed';font-size:20px;font-weight:800;color:var(--red2);margin-bottom:12px;letter-spacing:1px}
+.steps{counter-reset:s;display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.steps li{counter-increment:s;display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--text2);list-style:none}
+.steps li::before{content:counter(s);width:20px;height:20px;border-radius:3px;background:var(--red3);
+  color:#fff;font-weight:800;font-size:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.cfg-row{display:flex;gap:8px;flex-wrap:wrap}
+.code{background:var(--dark);border:1px solid var(--border);border-radius:4px;padding:6px 10px;
+  font-family:monospace;font-size:12px;color:var(--red2);word-break:break-all;margin-top:6px}
+
+/* ────────── LOADER / EMPTY ────────── */
+.loader{display:flex;align-items:center;gap:8px;color:var(--text3);padding:40px;justify-content:center}
+.spin{width:18px;height:18px;border:2px solid var(--border2);border-top-color:var(--red);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:50px 20px;color:var(--text3)}
+.empty i{font-size:42px;margin-bottom:14px;opacity:.25;display:block}
+.empty h3{font-size:16px;color:var(--text2);margin-bottom:6px}
+
+/* ────────── NOTICE ────────── */
+.notice{border-radius:6px;padding:11px 15px;font-size:13px;font-weight:600;line-height:1.7;margin-bottom:12px}
+.n-info{background:rgba(14,165,233,.08);border:1px solid rgba(14,165,233,.25);color:var(--text2)}
+.n-warn{background:rgba(245,184,0,.08);border:1px solid rgba(245,184,0,.25);color:var(--gold2)}
+.n-red{background:rgba(232,25,44,.08);border:1px solid rgba(232,25,44,.25);color:var(--text2)}
+
+/* ────────── LIGHTBOX ────────── */
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:9999;display:none;align-items:center;justify-content:center}
+#lb.show{display:flex}
+#lb img{max-width:90vw;max-height:90vh;border-radius:6px}
+#lb-x{position:absolute;top:16px;right:20px;background:none;border:none;color:#fff;font-size:26px;cursor:pointer}
+
+/* ────────── FOOTER ────────── */
+footer{background:var(--dark2);border-top:1px solid var(--border);padding:40px 24px 20px;margin-top:48px}
+.footer-inner{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:32px;margin-bottom:28px}
+.footer-brand .logo2{font-family:'Barlow Condensed';font-size:24px;font-weight:800;color:var(--red2);letter-spacing:2px;margin-bottom:8px}
+.footer-brand p{font-size:13px;color:var(--text3);line-height:1.7}
+.footer-links h4{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text2);margin-bottom:12px}
+.footer-links a{display:block;font-size:13px;color:var(--text3);margin-bottom:6px;cursor:pointer;transition:.1s;text-decoration:none}
+.footer-links a:hover{color:var(--red2)}
+.footer-bottom{border-top:1px solid var(--border);padding-top:16px;text-align:center;font-size:12px;color:var(--text3)}
+
+/* ────────── ACC DETAIL ────────── */
+.det-imgs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;overflow-x:auto}
+.det-imgs img{height:140px;width:auto;max-width:260px;object-fit:cover;border-radius:6px;
+  border:1px solid var(--border2);cursor:zoom-in;flex-shrink:0;transition:.2s}
+.det-imgs img:hover{border-color:var(--red)}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.ic{background:var(--dark3);border:1px solid var(--border);border-radius:6px;padding:10px 13px}
+.ic-l{font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:2px}
+.ic-v{font-size:14px;font-weight:700;color:var(--text)}
+.price-bar{background:var(--dark3);border:1px solid var(--border2);border-radius:8px;
+  padding:16px 20px;display:flex;align-items:center;justify-content:space-between}
+.price-big{font-family:'Barlow Condensed';font-size:38px;font-weight:800;color:var(--gold);line-height:1}
+.price-lbl{font-size:10px;font-weight:800;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px}
+
+/* ────────── CHAT LIST ITEM ────────── */
+.cl-item{background:var(--dark2);border:1px solid var(--border);border-radius:8px;
+  padding:13px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:.15s;margin-bottom:8px}
+.cl-item:hover{border-color:rgba(232,25,44,.4)}
+.cl-ico{width:42px;height:42px;background:var(--dark3);border-radius:6px;border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+
+/* ────────── RESPONSIVE ────────── */
+@media(max-width:1024px){.cat-grid{grid-template-columns:repeat(2,1fr)}.hero-right{display:none}.hero-inner{max-width:100%;padding:0 24px}}
+@media(max-width:768px){.nav-links{display:none}.hero h1{font-size:48px}.stats-strip .sstat{padding:4px 16px}.acc-grid{grid-template-columns:1fr 1fr}.fr{grid-template-columns:1fr}.footer-inner{grid-template-columns:1fr}.info-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.acc-grid{grid-template-columns:1fr}#nav{padding:0 14px}.cat-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<!-- LIGHTBOX -->
+<div id="lb" onclick="closeLB()"><button id="lb-x" onclick="closeLB()"><i class="fa fa-times"></i></button><img id="lb-img" src="" alt=""></div>
+
+<!-- TOASTS -->
+<div id="toasts"></div>
+
+<!-- ═══ NAV ═══ -->
+<div id="nav">
+  <a class="nav-logo" href="#" onclick="gp('home')">CFLSHOP<span class="dot">●</span><small>CROSSFIRE LEGENDS</small></a>
+  <div class="nav-sep"></div>
+  <div class="nav-links">
+    <button class="nl on" onclick="gp('home')">Trang Chủ</button>
+    <button class="nl" onclick="gp('market')">Thị Trường</button>
+    <button class="nl" onclick="gp('gdtg')">Trung Gian</button>
+    <button class="nl" onclick="gp('news')">Tin Tức</button>
+    <button class="nl" onclick="gp('guide')">Hướng Dẫn</button>
+  </div>
+  <div class="nav-r">
+    <button class="bell" onclick="openNotifs()" id="bell"><i class="fa fa-bell"></i><span class="bdot" id="bdot"></span></button>
+    <div id="g-nav" style="display:flex;gap:8px">
+      <button class="btn btn-outline btn-sm" onclick="openOv('ov-login')">Đăng Nhập</button>
+      <button class="btn btn-red btn-sm" onclick="openOv('ov-reg')">Đăng Ký</button>
+    </div>
+    <div id="u-nav" style="display:none">
+      <div class="u-pill" onclick="toggleDrop()">
+        <div class="u-av" id="u-av">?</div>
+        <span class="u-name" id="u-name">User</span>
+        <i class="fa fa-angle-down" style="font-size:10px;color:var(--text3);margin-left:3px"></i>
+        <div class="u-drop" id="drop">
+          <div class="di" onclick="gp('profile')"><i class="fa fa-id-card"></i>Hồ Sơ</div>
+          <div class="di" onclick="gp('my-acc')"><i class="fa fa-gamepad"></i>Acc Của Tôi</div>
+          <div class="di" onclick="gp('transactions')"><i class="fa fa-file-invoice"></i>Giao Dịch</div>
+          <div class="di" onclick="gp('chat-list')"><i class="fa fa-comments"></i>Hộp Thư</div>
+          <div class="di adm-only" style="display:none" onclick="gp('admin')"><i class="fa fa-shield-halved"></i>Quản Trị</div>
+          <div class="di" onclick="logout()" style="color:#ff6b6b"><i class="fa fa-right-from-bracket"></i>Đăng Xuất</div>
+        </div>
+      </div>
+      <button class="btn btn-red btn-sm" style="margin-left:8px" onclick="rl('ov-upload')"><i class="fa fa-plus"></i> Bán Acc</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PAGES ═══ -->
+
+<!-- HOME -->
+<div class="page on" id="page-home">
+  <!-- Setup Banner -->
+  <div id="setup-banner" style="display:none">
+    <h3>⚙️ CẤU HÌNH SUPABASE</h3>
+    <ul class="steps">
+      <li>Vào <strong>supabase.com</strong> → New Project (miễn phí)</li>
+      <li>SQL Editor → Paste + Run file <code>supabase-setup.sql</code></li>
+      <li>Settings → API → Copy <em>Project URL</em> và <em>anon key</em></li>
+      <li>Dán vào bên dưới → Lưu Cấu Hình</li>
+    </ul>
+    <div class="cfg-row">
+      <input class="fc" id="cfg-url" placeholder="https://xxxxx.supabase.co" style="flex:1;min-width:180px">
+      <input class="fc" id="cfg-key" placeholder="eyJhbGci... (anon key)" style="flex:2;min-width:200px">
+      <button class="btn btn-red" onclick="saveConfig()"><i class="fa fa-plug"></i> Kết Nối</button>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-lines"></div>
+    <div class="hero-glow"></div>
+    <div class="hero-particles" id="hero-particles"></div>
+    <div class="hero-inner">
+      <div class="hero-badge">Sàn giao dịch #1 Việt Nam</div>
+      <h1>SÀN GIAO DỊCH<br><em>CF LEGENDS</em><br><span>UY TÍN — AN TOÀN</span></h1>
+      <p class="hero-desc">Mua bán tài khoản Crossfire Legends với hệ thống giao dịch trung gian chuyên nghiệp. Cam kết an toàn 100%.</p>
+      <div class="hero-btns">
+        <button class="btn btn-red btn-lg" onclick="gp('market')"><i class="fa fa-store"></i> Xem Thị Trường</button>
+        <button class="btn btn-gold btn-lg" onclick="rl('ov-upload')"><i class="fa fa-upload"></i> Đăng Bán Ngay</button>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div class="hero-card-stack">
+        <div class="hc"><div class="hc-img">⚔️</div><div class="hc-body"><div class="hc-rank">Đại Tướng</div><div class="hc-name">Acc Full Đồ</div><div class="hc-price">800.000đ</div></div></div>
+        <div class="hc"><div class="hc-img">🔥</div><div class="hc-body"><div class="hc-rank">Thiếu Tướng</div><div class="hc-name">Nhiều Súng VIP</div><div class="hc-price">500.000đ</div></div></div>
+        <div class="hc"><div class="hc-img">👑</div><div class="hc-body"><div class="hc-rank">Nguyên Soái</div><div class="hc-name">Acc Max Đồ</div><div class="hc-price">2.500.000đ</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-strip">
+    <div class="sstat"><span class="sstat-n" id="st-acc">—</span><div class="sstat-l">Acc Đang Bán</div></div>
+    <div class="sstat"><span class="sstat-n" id="st-sold">—</span><div class="sstat-l">Đã Giao Dịch</div></div>
+    <div class="sstat"><span class="sstat-n" id="st-users">—</span><div class="sstat-l">Thành Viên</div></div>
+    <div class="sstat"><span class="sstat-n" id="st-gdtg">—</span><div class="sstat-l">Trung Gian</div></div>
+  </div>
+
+  <!-- Categories -->
+  <div class="sec">
+    <div class="sec-hd"><div class="sec-title">🎮 Danh Mục</div></div>
+    <div class="cat-grid">
+      <div class="cat-card" style="background:linear-gradient(135deg,#1a0508,#0d0d0f)" onclick="gp('market');filtCat('vip')">
+        <div class="cat-card-bg">👑</div><div class="cat-card-overlay"></div>
+        <div class="cat-card-content"><div class="cat-card-name">VIP / Nguyên Soái</div><div class="cat-card-count">Rank cao nhất</div></div>
+        <div class="cat-card-btn"><span class="tag tag-vip">HOT</span></div>
+      </div>
+      <div class="cat-card" style="background:linear-gradient(135deg,#0a100a,#0d0d0f)" onclick="gp('market');filtCat('mid')">
+        <div class="cat-card-bg">⚔️</div><div class="cat-card-overlay"></div>
+        <div class="cat-card-content"><div class="cat-card-name">Tầm Trung</div><div class="cat-card-count">Đại Tá – Đại Tướng</div></div>
+      </div>
+      <div class="cat-card" style="background:linear-gradient(135deg,#080a14,#0d0d0f)" onclick="gp('market');filtCat('basic')">
+        <div class="cat-card-bg">🎯</div><div class="cat-card-overlay"></div>
+        <div class="cat-card-content"><div class="cat-card-name">Cơ Bản</div><div class="cat-card-count">Giá rẻ dưới 300k</div></div>
+      </div>
+      <div class="cat-card" style="background:linear-gradient(135deg,#150808,#0d0d0f)" onclick="gp('gdtg')">
+        <div class="cat-card-bg">🛡️</div><div class="cat-card-overlay"></div>
+        <div class="cat-card-content"><div class="cat-card-name">Giao Dịch Trung Gian</div><div class="cat-card-count">An toàn 100%</div></div>
+        <div class="cat-card-btn"><span class="tag tag-new">Uy Tín</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Featured Acc -->
+  <div class="sec" style="padding-top:0">
+    <div class="sec-hd">
+      <div class="sec-title">🔥 Acc Nổi Bật</div>
+      <div class="sec-more" onclick="gp('market')">Xem tất cả <i class="fa fa-arrow-right"></i></div>
+    </div>
+    <div class="acc-grid" id="feat-grid"><div class="loader"><div class="spin"></div> Đang tải...</div></div>
+  </div>
+
+  <!-- New Acc -->
+  <div class="sec" style="padding-top:0">
+    <div class="sec-hd">
+      <div class="sec-title">✨ Mới Đăng</div>
+      <div class="sec-more" onclick="gp('market')">Xem tất cả <i class="fa fa-arrow-right"></i></div>
+    </div>
+    <div class="acc-grid" id="new-grid"><div class="loader"><div class="spin"></div> Đang tải...</div></div>
+  </div>
+
+  <!-- CTV Banner -->
+  <div class="sec" style="padding-top:0">
+    <div class="ctv-banner">
+      <div>
+        <h2>TUYỂN CỘNG TÁC VIÊN</h2>
+        <p>Trở thành đối tác bán hàng cùng CFLSHOP. Hưởng mức chiết khấu cực khủng, thu nhập không giới hạn!</p>
+      </div>
+      <div class="ctv-banner-r">
+        <button class="btn btn-gold btn-lg" onclick="openOv('ov-reg')"><i class="fa fa-handshake"></i> Đăng Ký CTV</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- News -->
+  <div class="sec" style="padding-top:0">
+    <div class="sec-hd">
+      <div class="sec-title">📰 Tin Tức & Dịch Vụ</div>
+      <div class="sec-more" onclick="gp('news')">Xem tất cả <i class="fa fa-arrow-right"></i></div>
+    </div>
+    <div class="blog-grid" id="news-grid">
+      <div class="bc"><div class="bc-img">📰</div><div class="bc-body"><div class="bc-cat">Dịch vụ</div><div class="bc-title">Hướng dẫn mua tài khoản CF Legends an toàn 2025</div><div class="bc-meta"><span>Admin</span><span>27/04</span></div></div></div>
+      <div class="bc"><div class="bc-img">🛡️</div><div class="bc-body"><div class="bc-cat">Thông báo</div><div class="bc-title">Chính sách bảo hành tài khoản tại CFLSHOP</div><div class="bc-meta"><span>Admin</span><span>25/04</span></div></div></div>
+      <div class="bc"><div class="bc-img">🔥</div><div class="bc-body"><div class="bc-cat">Tin tức CFL</div><div class="bc-title">Top 10 súng VIP đáng mua nhất trong Crossfire Legends</div><div class="bc-meta"><span>Admin</span><span>20/04</span></div></div></div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <div class="logo2">CFLSHOP</div>
+        <p>Sàn giao dịch mua bán tài khoản Crossfire Legends uy tín, an toàn hàng đầu Việt Nam. Có GDTG chuyên nghiệp bảo đảm.</p>
+      </div>
+      <div class="footer-links">
+        <h4>Liên Kết</h4>
+        <a onclick="gp('home')">Trang chủ</a>
+        <a onclick="gp('market')">Thị trường</a>
+        <a onclick="gp('gdtg')">Giao dịch trung gian</a>
+        <a onclick="gp('guide')">Hướng dẫn</a>
+      </div>
+      <div class="footer-links">
+        <h4>Hỗ Trợ</h4>
+        <a>Chính sách bảo hành</a>
+        <a>Điều khoản sử dụng</a>
+        <a>Tuyển CTV</a>
+        <a>Liên hệ Admin</a>
+      </div>
+    </div>
+    <div class="footer-bottom">© 2025 CFLSHOP — Sàn giao dịch tài khoản Crossfire Legends uy tín #1 Việt Nam</div>
+  </footer>
+</div>
+
+<!-- MARKET -->
+<div class="page" id="page-market">
+  <div class="fbar">
+    <button class="fb on" onclick="filt('all',this)">Tất Cả</button>
+    <button class="fb" id="fb-vip" onclick="filt('vip',this)">VIP</button>
+    <button class="fb" id="fb-mid" onclick="filt('mid',this)">Tầm Trung</button>
+    <button class="fb" id="fb-basic" onclick="filt('basic',this)">Cơ Bản</button>
+    <select class="sort-sel" onchange="resort(this.value)">
+      <option value="new">Mới nhất</option><option value="asc">Giá tăng</option>
+      <option value="desc">Giá giảm</option><option value="views">Xem nhiều</option>
+    </select>
+    <div class="srch"><i class="fa fa-search"></i><input type="text" placeholder="Tìm acc..." oninput="doSearch(this.value)" id="s-inp"></div>
+  </div>
+  <div class="sec">
+    <div class="sec-hd"><div class="sec-title">Tài Khoản Game</div><small id="mkt-cnt" style="color:var(--text3);font-size:13px;font-weight:700"></small></div>
+    <div class="acc-grid" id="mkt-grid"><div class="loader"><div class="spin"></div></div></div>
+  </div>
+</div>
+
+<!-- GDTG -->
+<div class="page" id="page-gdtg">
+  <div class="sec" style="max-width:820px">
+    <div class="sec-hd"><div class="sec-title">🛡️ Giao Dịch Trung Gian</div></div>
+    <div class="notice n-warn">
+      <i class="fa fa-shield-halved"></i> <strong>GDTG đứng giữa bảo vệ cả hai bên.</strong> Tiền được giữ bởi GDTG cho đến khi hai bên xác nhận. Phí dịch vụ: <strong>5%</strong>. Chỉ sử dụng GDTG được xác minh trên web này.
+    </div>
+    <div id="gdtg-list"><div class="loader"><div class="spin"></div></div></div>
+  </div>
+</div>
+
+<!-- NEWS -->
+<div class="page" id="page-news">
+  <div class="sec">
+    <div class="sec-hd"><div class="sec-title">📰 Tin Tức & Dịch Vụ</div></div>
+    <div class="blog-grid">
+      <div class="bc"><div class="bc-img">📰</div><div class="bc-body"><div class="bc-cat">Dịch vụ</div><div class="bc-title">Hướng dẫn mua tài khoản CF Legends an toàn 2025</div><div class="bc-meta"><span>Admin</span><span>27/04/2025</span></div></div></div>
+      <div class="bc"><div class="bc-img">🛡️</div><div class="bc-body"><div class="bc-cat">Thông báo</div><div class="bc-title">Chính sách bảo hành tài khoản tại CFLSHOP</div><div class="bc-meta"><span>Admin</span><span>25/04</span></div></div></div>
+      <div class="bc"><div class="bc-img">🔥</div><div class="bc-body"><div class="bc-cat">Tin tức CFL</div><div class="bc-title">Top 10 súng VIP đáng mua nhất trong Crossfire Legends</div><div class="bc-meta"><span>Admin</span><span>20/04</span></div></div></div>
+      <div class="bc"><div class="bc-img">💰</div><div class="bc-body"><div class="bc-cat">Hướng dẫn</div><div class="bc-title">Cách bán acc CF Legends giá cao nhất — bí kíp từ CTV</div><div class="bc-meta"><span>Admin</span><span>18/04</span></div></div></div>
+      <div class="bc"><div class="bc-img">🎮</div><div class="bc-body"><div class="bc-cat">Game CFL</div><div class="bc-title">Sự kiện mới nhất trong Crossfire Legends tháng 4/2025</div><div class="bc-meta"><span>Admin</span><span>15/04</span></div></div></div>
+      <div class="bc"><div class="bc-img">🤝</div><div class="bc-body"><div class="bc-cat">CTV</div><div class="bc-title">Tuyển CTV seller toàn quốc — Không cần vốn, hoa hồng cao</div><div class="bc-meta"><span>Admin</span><span>10/04</span></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- GUIDE -->
+<div class="page" id="page-guide">
+  <div class="sec" style="max-width:720px">
+    <div class="sec-hd"><div class="sec-title">📖 Hướng Dẫn</div></div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div style="background:var(--dark2);border:1px solid var(--border);border-left:3px solid var(--red);border-radius:8px;padding:20px">
+        <h3 style="font-family:'Barlow Condensed';font-size:20px;font-weight:800;color:var(--red2);margin-bottom:12px;letter-spacing:.5px">🛒 HƯỚNG DẪN MUA ACC</h3>
+        <ol style="padding-left:18px;line-height:2.2;font-size:14px;color:var(--text2);font-weight:600">
+          <li>Đăng ký tài khoản và đăng nhập vào hệ thống</li>
+          <li>Vào <b>Thị Trường</b> → chọn acc ưng ý → nhấn <b>Chi Tiết</b></li>
+          <li>Nhấn <b>Mua Ngay</b> → chọn người Giao Dịch Trung Gian</li>
+          <li>Hộp chat 3 bên được tạo tự động (Mua + Bán + GDTG)</li>
+          <li>Chuyển tiền cho GDTG theo thông tin Telegram của họ</li>
+          <li>GDTG xác nhận nhận tiền → Người bán đổi thông tin acc</li>
+          <li>Kiểm tra acc → Xác nhận → GDTG giải ngân cho người bán</li>
+        </ol>
+      </div>
+      <div style="background:var(--dark2);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:8px;padding:20px">
+        <h3 style="font-family:'Barlow Condensed';font-size:20px;font-weight:800;color:var(--gold);margin-bottom:12px;letter-spacing:.5px">📤 HƯỚNG DẪN BÁN ACC</h3>
+        <ol style="padding-left:18px;line-height:2.2;font-size:14px;color:var(--text2);font-weight:600">
+          <li>Đăng nhập → nhấn <b>Bán Acc</b> góc trên cùng</li>
+          <li>Điền rank, server, số súng, skin, ảnh chụp màn hình</li>
+          <li>Đặt giá bán (tối thiểu 10.000đ)</li>
+          <li>Chờ người mua liên hệ qua hộp chat</li>
+          <li>Sau khi GDTG xác nhận nhận tiền → Đổi thông tin acc</li>
+          <li>Nhận tiền sau khi giao dịch hoàn tất</li>
+        </ol>
+      </div>
+      <div class="notice n-red">⚠️ <strong>Lưu ý:</strong> Không giao dịch ngoài website. Không cung cấp thông tin acc trước khi GDTG xác nhận nhận tiền. Vi phạm sẽ bị khoá tài khoản vĩnh viễn.</div>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE -->
+<div class="page" id="page-profile">
+  <div class="sec" style="max-width:680px">
+    <div class="profile-hd" id="p-hd"></div>
+    <div style="background:var(--dark2);border:1px solid var(--border);border-radius:8px;padding:20px">
+      <div style="font-family:'Barlow Condensed';font-size:18px;font-weight:800;letter-spacing:.5px;margin-bottom:16px;color:var(--text)">CHỈNH SỬA HỒ SƠ</div>
+      <div class="fr"><div class="fg"><label class="fl">Tên hiển thị</label><input class="fc" id="ed-dn"></div><div class="fg"><label class="fl">Số điện thoại</label><input class="fc" id="ed-ph"></div></div>
+      <div class="fr"><div class="fg"><label class="fl">Facebook / Zalo</label><input class="fc" id="ed-so"></div><div class="fg"><label class="fl">Telegram</label><input class="fc" id="ed-tg" placeholder="@username"></div></div>
+      <button class="btn btn-red" onclick="savePro()"><i class="fa fa-floppy-disk"></i> Lưu Thay Đổi</button>
+    </div>
+  </div>
+</div>
+
+<!-- MY ACC -->
+<div class="page" id="page-my-acc">
+  <div class="sec">
+    <div class="sec-hd"><div class="sec-title">Acc Của Tôi</div><button class="btn btn-red btn-sm" onclick="openOv('ov-upload')"><i class="fa fa-plus"></i> Up Acc Mới</button></div>
+    <div class="acc-grid" id="my-grid"></div>
+  </div>
+</div>
+
+<!-- TRANSACTIONS -->
+<div class="page" id="page-transactions">
+  <div class="sec" style="max-width:760px">
+    <div class="sec-hd"><div class="sec-title">Lịch Sử Giao Dịch</div></div>
+    <div class="tabs">
+      <div class="tab on" onclick="txnT('all',this)">Tất Cả</div>
+      <div class="tab" onclick="txnT('buy',this)">Đã Mua</div>
+      <div class="tab" onclick="txnT('sell',this)">Đã Bán</div>
+      <div class="tab" onclick="txnT('pending',this)">Đang Xử Lý</div>
+    </div>
+    <div id="txn-list"></div>
+  </div>
+</div>
+
+<!-- CHAT LIST -->
+<div class="page" id="page-chat-list">
+  <div class="sec" style="max-width:760px">
+    <div class="sec-hd"><div class="sec-title">Hộp Thư</div></div>
+    <div id="chat-list"></div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div class="page" id="page-admin">
+  <div class="sec">
+    <div class="sec-hd"><div class="sec-title">⚙️ Quản Trị</div></div>
+    <div class="tabs">
+      <div class="tab on" onclick="aT('users',this)">Người Dùng</div>
+      <div class="tab" onclick="aT('accs',this)">Tài Khoản</div>
+      <div class="tab" onclick="aT('txns',this)">Giao Dịch</div>
+      <div class="tab" onclick="aT('bot',this)">Telegram Bot</div>
+    </div>
+    <div class="tab-pane on" id="adm-users"></div>
+    <div class="tab-pane" id="adm-accs"></div>
+    <div class="tab-pane" id="adm-txns"></div>
+    <div class="tab-pane" id="adm-bot">
+      <div style="max-width:520px">
+        <h3 style="font-family:'Barlow Condensed';font-size:18px;font-weight:800;color:var(--red2);letter-spacing:.5px;margin-bottom:14px">🤖 CẤU HÌNH TELEGRAM BOT</h3>
+        <div class="notice n-info">Tìm <b>@BotFather</b> trên Telegram → gửi <b>/newbot</b> → lấy Token. Tìm <b>@userinfobot</b> để lấy Chat ID.</div>
+        <div class="fg"><label class="fl">Bot Token</label><input class="fc" id="tg-tok" placeholder="123456:AAF..."></div>
+        <div class="fg"><label class="fl">Chat ID nhận thông báo</label><input class="fc" id="tg-cid" placeholder="-100xxxxxxxx hoặc @channel"></div>
+        <div style="display:flex;gap:8px"><button class="btn btn-red" onclick="saveTg()"><i class="fab fa-telegram"></i> Lưu</button><button class="btn btn-dark" onclick="testTg()"><i class="fa fa-paper-plane"></i> Test Bot</button></div>
+        <div class="code" id="tg-res" style="display:none;margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODALS ═══ -->
+
+<!-- LOGIN -->
+<div class="ov" id="ov-login">
+  <div class="modal">
+    <div class="mh"><div class="mt">ĐĂNG NHẬP</div><button class="mc" onclick="closeOv('ov-login')"><i class="fa fa-times"></i></button></div>
+    <div class="mb">
+      <div class="fg"><label class="fl">Email</label><input class="fc" type="email" id="li-e" placeholder="email@gmail.com" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="fg"><label class="fl">Mật Khẩu</label><input class="fc" type="password" id="li-p" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="btn btn-red" style="width:100%;justify-content:center" onclick="doLogin()"><i class="fa fa-right-to-bracket"></i> Đăng Nhập</button>
+      <div class="divider">hoặc</div>
+      <div style="text-align:center;font-size:13px;color:var(--text3);font-weight:600">Chưa có tài khoản? <a href="#" style="color:var(--red2)" onclick="swOv('ov-login','ov-reg')">Đăng ký ngay</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER -->
+<div class="ov" id="ov-reg">
+  <div class="modal">
+    <div class="mh"><div class="mt">TẠO TÀI KHOẢN</div><button class="mc" onclick="closeOv('ov-reg')"><i class="fa fa-times"></i></button></div>
+    <div class="mb">
+      <div class="fr"><div class="fg"><label class="fl">Username</label><input class="fc" id="rg-u" placeholder="username"></div><div class="fg"><label class="fl">Tên Hiển Thị</label><input class="fc" id="rg-d" placeholder="Tên của bạn"></div></div>
+      <div class="fg"><label class="fl">Email</label><input class="fc" type="email" id="rg-e" placeholder="email@gmail.com"></div>
+      <div class="fg"><label class="fl">Số Điện Thoại</label><input class="fc" id="rg-ph" placeholder="0xxxxxxxxx"></div>
+      <div class="fr"><div class="fg"><label class="fl">Mật Khẩu</label><input class="fc" type="password" id="rg-p" placeholder="••••••••"></div><div class="fg"><label class="fl">Xác Nhận</label><input class="fc" type="password" id="rg-p2" placeholder="••••••••"></div></div>
+      <button class="btn btn-red" style="width:100%;justify-content:center" onclick="doReg()"><i class="fa fa-user-plus"></i> Tạo Tài Khoản</button>
+      <div class="divider">hoặc</div>
+      <div style="text-align:center;font-size:13px;color:var(--text3);font-weight:600">Đã có tài khoản? <a href="#" style="color:var(--red2)" onclick="swOv('ov-reg','ov-login')">Đăng nhập</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- UPLOAD ACC -->
+<div class="ov" id="ov-upload">
+  <div class="modal modal-lg">
+    <div class="mh"><div class="mt">📤 ĐĂNG BÁN TÀI KHOẢN</div><button class="mc" onclick="closeOv('ov-upload')"><i class="fa fa-times"></i></button></div>
+    <div class="mb">
+      <div class="fr"><div class="fg"><label class="fl">Tên Acc *</label><input class="fc" id="up-n" placeholder="Tên acc / nick ingame"></div><div class="fg"><label class="fl">Server *</label><select class="fc" id="up-s"><option>Server 1</option><option>Server 2</option><option>Server 3</option><option>Server 4</option><option>Server 5</option></select></div></div>
+      <div class="fr"><div class="fg"><label class="fl">Rank *</label><select class="fc" id="up-r"><option>Tân Binh</option><option>Chiến Binh</option><option>Trung Sĩ</option><option>Trung Úy</option><option>Đại Úy</option><option>Thiếu Tá</option><option>Đại Tá</option><option>Thiếu Tướng</option><option>Đại Tướng</option><option>Nguyên Soái</option></select></div><div class="fg"><label class="fl">Giá Bán (VNĐ) *</label><input class="fc" type="number" id="up-p" placeholder="500000" min="10000"></div></div>
+      <div class="fr"><div class="fg"><label class="fl">Số Súng Đặc Biệt</label><input class="fc" type="number" id="up-g" placeholder="0"></div><div class="fg"><label class="fl">Số Trang Phục</label><input class="fc" type="number" id="up-sk" placeholder="0"></div></div>
+      <div class="fg"><label class="fl">Vũ Khí / Skin Nổi Bật</label><input class="fc" id="up-h" placeholder="VD: AK47-Knife Dragon, M4A1 Gold Phoenix..."></div>
+      <div class="fg"><label class="fl">Mô Tả Thêm</label><textarea class="fc" id="up-d" rows="2" placeholder="Thông tin thêm về acc..."></textarea></div>
+      <div class="fg">
+        <label class="fl">Ảnh Chụp Màn Hình * (tối đa 8 ảnh)</label>
+        <div class="up-zone" onclick="document.getElementById('img-in').click()"><i class="fa fa-images"></i><p>Nhấn để chọn ảnh — PNG, JPG tối đa 5MB/ảnh</p></div>
+        <input type="file" id="img-in" multiple accept="image/*" style="display:none" onchange="handleImgs(this)">
+        <div class="img-prev" id="img-prev"></div>
+      </div>
+      <div class="notice n-info" style="font-size:12px"><i class="fa fa-circle-info"></i> Sau khi acc bán xong, toàn bộ ảnh và thông tin sẽ tự động bị xoá.</div>
+    </div>
+    <div class="mf"><button class="btn btn-outline" onclick="closeOv('ov-upload')">Huỷ</button><button class="btn btn-red" onclick="doUpload()" id="up-btn"><i class="fa fa-upload"></i> Đăng Bán</button></div>
+  </div>
+</div>
+
+<!-- ACC DETAIL -->
+<div class="ov" id="ov-det"><div class="modal modal-xl"><div class="mh"><div class="mt" id="det-t">Chi Tiết</div><button class="mc" onclick="closeOv('ov-det')"><i class="fa fa-times"></i></button></div><div class="mb" id="det-b"></div></div></div>
+
+<!-- BUY -->
+<div class="ov" id="ov-buy">
+  <div class="modal modal-lg">
+    <div class="mh"><div class="mt">🛒 CHỌN GIAO DỊCH TRUNG GIAN</div><button class="mc" onclick="closeOv('ov-buy')"><i class="fa fa-times"></i></button></div>
+    <div class="mb" id="buy-b"></div>
+    <div class="mf"><button class="btn btn-outline" onclick="closeOv('ov-buy')">Huỷ</button><button class="btn btn-red" onclick="confirmBuy()" id="buy-btn" disabled><i class="fa fa-check"></i> Xác Nhận Mua</button></div>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div class="ov" id="ov-chat">
+  <div class="modal modal-lg">
+    <div class="mh"><div><div class="mt" id="chat-t">Giao Dịch</div><div style="font-size:11px;color:var(--text3);margin-top:1px" id="chat-sub"></div></div><button class="mc" onclick="closeOv('ov-chat')"><i class="fa fa-times"></i></button></div>
+    <div class="mb">
+      <div id="chat-info" style="background:var(--dark3);border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:12px;line-height:1.9"></div>
+      <div class="chat-wrap"><div class="chat-hd"><span class="dot"></span><span id="chat-hd-l">Live Chat</span></div><div class="chat-msgs" id="chat-msgs"></div><div class="chat-ft"><input type="text" id="chat-inp" placeholder="Nhập tin nhắn..." onkeydown="if(event.key==='Enter')sendMsg()"><button class="btn btn-red btn-sm" onclick="sendMsg()"><i class="fa fa-paper-plane"></i></button></div></div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap" id="chat-acts"></div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFS -->
+<div class="ov" id="ov-notif"><div class="modal" style="max-width:380px"><div class="mh"><div class="mt">THÔNG BÁO</div><button class="mc" onclick="closeOv('ov-notif')"><i class="fa fa-times"></i></button></div><div class="mb" id="notif-b" style="max-height:420px;overflow-y:auto;padding:0"></div></div></div>
+
+<!-- ═══ SCRIPT ═══ -->
+<script>
+// ══ CONFIG ══
+let SB_URL=localStorage.getItem('cfl_url')||'';
+let SB_KEY=localStorage.getItem('cfl_key')||'';
+let sb=null,ME=null,MEP=null,uploadImgs=[],buyAccId=null,buyGdtgId=null,activeChatId=null;
+let txnF='all',mktF='all',mktSort='new',mktQ='';
+let rtChan=null;
+
+function initSB(){
+  if(!SB_URL||!SB_KEY){document.getElementById('setup-banner').style.display='block';return false;}
+  try{sb=supabase.createClient(SB_URL,SB_KEY);document.getElementById('setup-banner').style.display='none';return true;}
+  catch(e){toast('Lỗi Supabase: '+e.message,'err');return false;}
+}
+function saveConfig(){
+  SB_URL=document.getElementById('cfg-url').value.trim();
+  SB_KEY=document.getElementById('cfg-key').value.trim();
+  if(!SB_URL||!SB_KEY){toast('Nhập đủ URL và Key','warn');return;}
+  localStorage.setItem('cfl_url',SB_URL);localStorage.setItem('cfl_key',SB_KEY);
+  if(initSB()){toast('Kết nối thành công! Đang tải lại...','ok');setTimeout(()=>location.reload(),1200);}
+}
+
+// ══ UI ══
+function toast(m,t='info'){
+  const el=document.createElement('div');el.className='toast '+t;el.innerHTML=m;
+  document.getElementById('toasts').appendChild(el);setTimeout(()=>el.remove(),4000);
+}
+function openOv(id){document.getElementById(id).classList.add('show')}
+function closeOv(id){document.getElementById(id).classList.remove('show')}
+function swOv(a,b){closeOv(a);openOv(b)}
+function toggleDrop(){document.getElementById('drop').classList.toggle('show')}
+document.addEventListener('click',e=>{if(!e.target.closest('.u-pill'))document.getElementById('drop')?.classList.remove('show')});
+function rl(ov){if(!ME){openOv('ov-login');return;}openOv(ov);}
+function closeLB(){document.getElementById('lb').classList.remove('show')}
+function openLB(s){document.getElementById('lb-img').src=s;document.getElementById('lb').classList.add('show')}
+function fP(n){return new Intl.NumberFormat('vi-VN').format(n)+'đ'}
+function ago(ts){const d=(Date.now()-new Date(ts).getTime())/1000;if(d<60)return 'vừa xong';if(d<3600)return Math.floor(d/60)+'p';if(d<86400)return Math.floor(d/3600)+'h';return Math.floor(d/86400)+'ngày trước';}
+function rC(r){if(r==='Nguyên Soái')return 'r-ns';if(r==='Đại Tướng')return 'r-dg';if(r==='Thiếu Tướng')return 'r-tg';if(r==='Đại Tá')return 'r-dc';return 'r-th';}
+function rI(r){if(['Nguyên Soái','Đại Tướng'].includes(r))return '👑';if(['Thiếu Tướng','Đại Tá'].includes(r))return '⚔️';return '🎯';}
+
+function gp(n){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById('page-'+n)?.classList.add('on');
+  document.querySelectorAll('.nl').forEach(b=>b.classList.remove('on'));
+  const map={home:0,market:1,gdtg:2,news:3,guide:4};
+  if(map[n]!==undefined)document.querySelectorAll('.nl')[map[n]]?.classList.add('on');
+  if(n==='home')loadHome();if(n==='market')loadMarket();if(n==='gdtg')loadGdtg();
+  if(n==='profile')loadProfile();if(n==='my-acc')loadMyAcc();
+  if(n==='transactions')loadTxns();if(n==='chat-list')loadChatList();
+  if(n==='admin')loadAdmin();
+  window.scrollTo(0,0);
+}
+
+// ══ HERO PARTICLES ══
+(function(){
+  const c=document.getElementById('hero-particles');
+  for(let i=0;i<20;i++){
+    const p=document.createElement('div');p.className='p';
+    const s=Math.random()*4+2;
+    p.style.cssText=`width:${s}px;height:${s}px;background:rgba(232,25,44,${Math.random()*.4+.1});left:${Math.random()*100}%;animation-duration:${Math.random()*8+6}s;animation-delay:${Math.random()*8}s;`;
+    c.appendChild(p);
+  }
+})();
+
+// ══ NAV ══
+function updateNav(){
+  if(ME){
+    document.getElementById('g-nav').style.display='none';
+    document.getElementById('u-nav').style.display='flex';
+    document.getElementById('u-av').textContent=(MEP?.display_name||ME.email)[0].toUpperCase();
+    document.getElementById('u-name').textContent=MEP?.display_name||ME.email.split('@')[0];
+    document.querySelectorAll('.adm-only').forEach(el=>{el.style.display=(MEP?.role==='admin'||MEP?.role==='gdtg')?'flex':'none';});
+  }else{
+    document.getElementById('g-nav').style.display='flex';
+    document.getElementById('u-nav').style.display='none';
+  }
+}
+
+// ══ AUTH ══
+async function doLogin(){
+  if(!sb){toast('Chưa cấu hình Supabase','warn');return;}
+  const e=document.getElementById('li-e').value.trim(),p=document.getElementById('li-p').value;
+  if(!e||!p){toast('Nhập đủ thông tin','warn');return;}
+  const{data,error}=await sb.auth.signInWithPassword({email:e,password:p});
+  if(error){toast('❌ '+error.message,'err');return;}
+  ME=data.user;await loadP(ME.id);updateNav();closeOv('ov-login');
+  toast(`Chào mừng, <b>${MEP?.display_name||e}</b>! 🎮`,'ok');
+  loadHome();subscribeRT();
+}
+async function doReg(){
+  if(!sb){toast('Chưa cấu hình Supabase','warn');return;}
+  const u=document.getElementById('rg-u').value.trim(),d=document.getElementById('rg-d').value.trim();
+  const e=document.getElementById('rg-e').value.trim(),ph=document.getElementById('rg-ph').value.trim();
+  const p=document.getElementById('rg-p').value,p2=document.getElementById('rg-p2').value;
+  if(!u||!d||!e||!ph||!p){toast('Điền đủ thông tin','warn');return;}
+  if(p!==p2){toast('Mật khẩu không khớp','err');return;}
+  if(p.length<6){toast('Mật khẩu tối thiểu 6 ký tự','warn');return;}
+  const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{username:u,display_name:d,phone:ph}}});
+  if(error){toast('❌ '+error.message,'err');return;}
+  ME=data.user;await new Promise(r=>setTimeout(r,800));await loadP(ME.id);
+  updateNav();closeOv('ov-reg');toast('🎉 Đăng ký thành công!','ok');
+  sendTG(`👤 <b>Thành viên mới</b>\n${d} · ${ph}\n${new Date().toLocaleString('vi-VN')}`);
+}
+async function logout(){
+  if(sb)await sb.auth.signOut();ME=null;MEP=null;
+  if(rtChan)sb.removeChannel(rtChan);
+  updateNav();gp('home');toast('Đã đăng xuất','warn');
+}
+async function loadP(uid){
+  if(!sb||!uid)return;
+  const{data}=await sb.from('profiles').select('*').eq('id',uid).single();MEP=data;
+}
+
+// ══ CARD HTML ══
+function cardH(a,imgs){
+  const isNew=(Date.now()-new Date(a.created_at).getTime())<172800000;
+  const isHot=a.views>80;
+  const badges=a.status==='sold'?'<span class="tag tag-sold">Đã Bán</span>':(isNew?'<span class="tag tag-new">Mới</span>':'')+(isHot?'<span class="tag tag-hot">Hot</span>':'');
+  const fi=imgs&&imgs.length?`<img src="${imgs[0].url}" alt="${a.name}" loading="lazy">`:`<span class="ac-thumb-ico">${rI(a.rank)}</span>`;
+  return `<div class="ac" onclick="openDet('${a.id}')">
+    <div class="ac-thumb">${fi}<div class="ac-overlay"></div><div class="ac-badges">${badges}</div><div class="ac-views"><i class="fa fa-eye"></i>${a.views||0}</div></div>
+    <div class="ac-body">
+      <div class="ac-name">${a.name}</div>
+      <div class="ac-tags">
+        <span class="ac-tag ${rC(a.rank)}"><i class="fa fa-trophy"></i>${a.rank}</span>
+        <span class="ac-tag"><i class="fa fa-server"></i>${a.server}</span>
+        <span class="ac-tag"><i class="fa fa-gun"></i>${a.guns}súng</span>
+        <span class="ac-tag"><i class="fa fa-shirt"></i>${a.skins}skin</span>
+      </div>
+      <div class="ac-foot">
+        <div><div class="ac-price">${fP(a.price)}</div><div class="ac-seller"><i class="fa fa-circle-user"></i>${a.profiles?.display_name||'Ẩn danh'}</div></div>
+        <button class="btn btn-${a.status==='sold'?'outline':'red'} btn-sm" onclick="event.stopPropagation();openDet('${a.id}')">${a.status==='sold'?'Đã Bán':'Mua Ngay'}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ══ HOME ══
+async function loadHome(){
+  if(!sb){renderFB();return;}
+  const[{count:aC},{count:sC},{count:uC},{count:gC}]=await Promise.all([
+    sb.from('accounts').select('*',{count:'exact',head:true}).eq('status','available'),
+    sb.from('accounts').select('*',{count:'exact',head:true}).eq('status','sold'),
+    sb.from('profiles').select('*',{count:'exact',head:true}),
+    sb.from('profiles').select('*',{count:'exact',head:true}).eq('role','gdtg')
+  ]);
+  document.getElementById('st-acc').textContent=aC||0;
+  document.getElementById('st-sold').textContent=sC||0;
+  document.getElementById('st-users').textContent=uC||0;
+  document.getElementById('st-gdtg').textContent=gC||0;
+  const{data:feat}=await sb.from('accounts').select('*,profiles(display_name),account_images(url)').eq('status','available').order('views',{ascending:false}).limit(4);
+  const{data:newA}=await sb.from('accounts').select('*,profiles(display_name),account_images(url)').eq('status','available').order('created_at',{ascending:false}).limit(4);
+  renderG('feat-grid',feat||[]);renderG('new-grid',newA||[]);
+}
+function renderFB(){['st-acc','st-sold','st-users','st-gdtg'].forEach(i=>document.getElementById(i).textContent='0');['feat-grid','new-grid'].forEach(i=>document.getElementById(i).innerHTML=`<div class="empty"><i class="fa fa-plug"></i><h3>Chưa kết nối Supabase</h3></div>`);}
+function renderG(id,data){const el=document.getElementById(id);if(!data.length){el.innerHTML='<div class="empty"><i class="fa fa-box-open"></i><h3>Chưa có acc</h3></div>';return;}el.innerHTML=data.map(a=>cardH(a,a.account_images)).join('');}
+
+// ══ MARKET ══
+async function loadMarket(){
+  if(!sb){document.getElementById('mkt-grid').innerHTML='<div class="empty"><i class="fa fa-plug"></i><h3>Chưa kết nối</h3></div>';return;}
+  const vR=['Nguyên Soái','Đại Tướng','Thiếu Tướng'],mR=['Đại Tá','Thiếu Tá'];
+  let q=sb.from('accounts').select('*,profiles(display_name),account_images(url)');
+  if(mktF==='vip')q=q.in('rank',vR);
+  else if(mktF==='mid')q=q.in('rank',mR);
+  else if(mktF==='basic')q=q.not('rank','in',`(${[...vR,...mR].join(',')})`)
+  if(mktQ)q=q.ilike('name','%'+mktQ+'%');
+  if(mktSort==='asc')q=q.order('price',{ascending:true});
+  else if(mktSort==='desc')q=q.order('price',{ascending:false});
+  else if(mktSort==='views')q=q.order('views',{ascending:false});
+  else q=q.order('created_at',{ascending:false});
+  const{data}=await q;
+  const av=(data||[]).filter(a=>a.status==='available').length;
+  document.getElementById('mkt-cnt').textContent=`${av} acc đang bán`;
+  document.getElementById('mkt-grid').innerHTML=(data||[]).length?data.map(a=>cardH(a,a.account_images)).join(''):`<div class="empty"><i class="fa fa-search"></i><h3>Không tìm thấy kết quả</h3></div>`;
+}
+function filt(v,el){mktF=v;document.querySelectorAll('.fbar .fb').forEach(b=>b.classList.remove('on'));el.classList.add('on');loadMarket();}
+function filtCat(v){mktF=v;document.querySelectorAll('.fbar .fb').forEach(b=>b.classList.remove('on'));document.getElementById('fb-'+v)?.classList.add('on');}
+function resort(v){mktSort=v;loadMarket();}
+function doSearch(v){mktQ=v;loadMarket();}
+
+// ══ ACC DETAIL ══
+async function openDet(id){
+  if(!sb)return;
+  const{data:a}=await sb.from('accounts').select('*,profiles(*),account_images(*)').eq('id',id).single();
+  if(!a)return;
+  sb.from('accounts').update({views:(a.views||0)+1}).eq('id',id);
+  document.getElementById('det-t').textContent=a.name;
+  const imgs=(a.account_images||[]);
+  const ih=imgs.length?imgs.map(i=>`<img src="${i.url}" onclick="openLB('${i.url}')" title="Phóng to">`).join(''):`<div style="text-align:center;padding:28px;font-size:42px;color:var(--text3)">${rI(a.rank)}</div>`;
+  const isSel=ME&&ME.id===a.seller_id;
+  const canBuy=ME&&!isSel&&a.status==='available';
+  document.getElementById('det-b').innerHTML=`
+    <div class="det-imgs">${ih}</div>
+    <div class="info-grid">
+      <div class="ic"><div class="ic-l">Rank</div><div class="ic-v ${rC(a.rank)}">${a.rank}</div></div>
+      <div class="ic"><div class="ic-l">Server</div><div class="ic-v">${a.server}</div></div>
+      <div class="ic"><div class="ic-l">Súng đặc biệt</div><div class="ic-v">${a.guns} súng</div></div>
+      <div class="ic"><div class="ic-l">Trang phục</div><div class="ic-v">${a.skins} skin</div></div>
+      <div class="ic"><div class="ic-l">Người bán</div><div class="ic-v">${a.profiles?.display_name||'Ẩn danh'}</div></div>
+      <div class="ic"><div class="ic-l">Lượt xem</div><div class="ic-v">${(a.views||0)+1}</div></div>
+    </div>
+    ${a.highlights?`<div class="ic" style="margin-bottom:10px"><div class="ic-l">Vũ khí / Skin nổi bật</div><div class="ic-v" style="font-size:13px;font-weight:600;line-height:1.7">${a.highlights}</div></div>`:''}
+    ${a.description?`<div class="ic" style="margin-bottom:16px"><div class="ic-l">Mô tả</div><div class="ic-v" style="font-size:13px;font-weight:600;line-height:1.7">${a.description}</div></div>`:''}
+    <div class="price-bar">
+      <div><div class="price-lbl">Giá Bán</div><div class="price-big">${fP(a.price)}</div></div>
+      ${a.status==='sold'?'<span class="tag tag-sold" style="font-size:13px;padding:8px 18px">Đã Bán</span>':isSel?'<span class="btn btn-outline" style="cursor:default;font-size:12px">Acc của bạn</span>':canBuy?`<button class="btn btn-red btn-lg" onclick="closeOv('ov-det');openBuy('${a.id}')"><i class="fa fa-cart-shopping"></i> Mua Ngay</button>`:`<button class="btn btn-red btn-lg" onclick="closeOv('ov-det');openOv('ov-login')"><i class="fa fa-right-to-bracket"></i> Đăng Nhập</button>`}
+    </div>`;
+  openOv('ov-det');
+}
+
+// ══ BUY ══
+async function openBuy(id){
+  if(!ME){openOv('ov-login');return;}
+  buyAccId=id;buyGdtgId=null;document.getElementById('buy-btn').disabled=true;
+  const{data:a}=await sb.from('accounts').select('*').eq('id',id).single();
+  if(!a||a.status!=='available'){toast('Acc này đã được bán!','err');return;}
+  const{data:gs}=await sb.from('profiles').select('*').eq('role','gdtg');
+  document.getElementById('buy-b').innerHTML=`
+    <div style="background:var(--dark3);border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:16px">
+      <div style="font-size:15px;font-weight:800;margin-bottom:4px">${a.name}</div>
+      <div style="font-size:12px;color:var(--text3);font-weight:700">${a.server} · ${a.rank}</div>
+      <div class="price-big" style="font-size:28px;margin-top:6px">${fP(a.price)}</div>
+    </div>
+    <div style="font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:10px">Chọn người giao dịch trung gian:</div>
+    ${gs&&gs.length?gs.map(g=>`<div class="go" id="go-${g.id}" onclick="selG('${g.id}')">
+      <div class="go-av">${g.display_name[0]}</div>
+      <div style="flex:1">
+        <div class="go-name">${g.display_name}<span class="tag tag-gdtg">GDTG</span>${g.verified?'<i class="fa fa-circle-check" style="color:var(--green);font-size:12px"></i>':''}</div>
+        <div class="go-meta">⭐ ${g.rating||'5.0'} · ${g.txn_count||0} giao dịch · TG: ${g.telegram||'N/A'} · SĐT: ${g.phone||'N/A'}</div>
+      </div>
+    </div>`).join(''):'<div class="empty"><i class="fa fa-user-slash"></i><h3>Chưa có GDTG online</h3></div>'}`;
+  openOv('ov-buy');
+}
+function selG(id){document.querySelectorAll('.go').forEach(e=>e.classList.remove('sel'));document.getElementById('go-'+id)?.classList.add('sel');buyGdtgId=id;document.getElementById('buy-btn').disabled=false;}
+async function confirmBuy(){
+  if(!buyAccId||!buyGdtgId||!ME)return;
+  const btn=document.getElementById('buy-btn');btn.disabled=true;btn.textContent='Đang xử lý...';
+  try{
+    const{data:a}=await sb.from('accounts').select('*,profiles(display_name,phone,telegram)').eq('id',buyAccId).single();
+    const{data:g}=await sb.from('profiles').select('*').eq('id',buyGdtgId).single();
+    const{data:txn}=await sb.from('transactions').insert({account_id:buyAccId,buyer_id:ME.id,seller_id:a.seller_id,gdtg_id:buyGdtgId,price:a.price,acc_name:a.name,status:'pending'}).select().single();
+    const{data:chat}=await sb.from('chats').insert({transaction_id:txn.id,account_id:buyAccId,acc_name:a.name,status:'pending'}).select().single();
+    await sb.from('chat_participants').insert([{chat_id:chat.id,user_id:ME.id},{chat_id:chat.id,user_id:a.seller_id},{chat_id:chat.id,user_id:buyGdtgId}]);
+    await sb.from('messages').insert({chat_id:chat.id,sender_id:ME.id,msg_type:'system',content:`🎮 Giao dịch ACC: ${a.name}\n💰 Giá: ${fP(a.price)}\n🛡️ GDTG: ${g.display_name} (TG: ${g.telegram||'N/A'})\n⚠️ Người mua liên hệ GDTG để chuyển tiền trước.`});
+    await sb.from('accounts').update({status:'pending'}).eq('id',buyAccId);
+    await pN(ME.id,`🛒 Bạn đã tạo GD mua <b>${a.name}</b>. Giá: ${fP(a.price)}`);
+    await pN(a.seller_id,`📢 Có người mua acc <b>${a.name}</b> của bạn!`);
+    await pN(buyGdtgId,`🛡️ Bạn được chọn làm GDTG giao dịch <b>${a.name}</b>`);
+    sendTG(`🛒 <b>Giao dịch mới!</b>\n📦 ${a.name} · ${fP(a.price)}\n👤 Mua: ${MEP?.display_name}\n👤 Bán: ${a.profiles?.display_name}\n🛡️ GDTG: ${g.display_name}\n🕐 ${new Date().toLocaleString('vi-VN')}`);
+    closeOv('ov-buy');toast('🎉 Giao dịch đã tạo! Vào Hộp Thư để tiếp tục.','ok');
+    openChat(chat.id,txn);
+  }catch(e){toast('Lỗi: '+e.message,'err');}
+  btn.disabled=false;btn.innerHTML='<i class="fa fa-check"></i> Xác Nhận Mua';
+}
+
+// ══ CHAT ══
+async function openChat(chatId,txnData){
+  activeChatId=chatId;let txn=txnData;
+  if(!txn){const{data:c}=await sb.from('chats').select('*,transactions(*)').eq('id',chatId).single();txn=c?.transactions;}
+  const[bP,sP,gP]=await Promise.all([
+    sb.from('profiles').select('*').eq('id',txn.buyer_id).single().then(r=>r.data),
+    sb.from('profiles').select('*').eq('id',txn.seller_id).single().then(r=>r.data),
+    sb.from('profiles').select('*').eq('id',txn.gdtg_id).single().then(r=>r.data)
+  ]);
+  document.getElementById('chat-t').textContent=txn.acc_name;
+  document.getElementById('chat-sub').textContent=`Giao dịch · ${fP(txn.price)}`;
+  document.getElementById('chat-info').innerHTML=`👤 Mua: <b>${bP?.display_name}</b>${bP?.phone?' · '+bP.phone:''} &nbsp;|&nbsp; 👤 Bán: <b>${sP?.display_name}</b>${sP?.phone?' · '+sP.phone:''} &nbsp;|&nbsp; 🛡️ GDTG: <b>${gP?.display_name}</b> · TG: ${gP?.telegram||'N/A'}`;
+  document.getElementById('chat-hd-l').textContent=txn.acc_name;
+  await loadMsgs(chatId);buildActs(txn,chatId);openOv('ov-chat');subChat(chatId);
+}
+async function loadMsgs(cid){
+  const{data:msgs}=await sb.from('messages').select('*,profiles(display_name)').eq('chat_id',cid).order('created_at');
+  const el=document.getElementById('chat-msgs');
+  el.innerHTML=msgs?msgs.map(m=>{
+    if(m.msg_type==='system')return`<div class="msg sys">${m.content.replace(/\n/g,'<br>')}</div>`;
+    const isMe=ME&&m.sender_id===ME.id;
+    return`<div class="msg ${isMe?'me':'them'}">${!isMe?`<div class="msg-who">${m.profiles?.display_name||'?'}</div>`:''}${m.content}<div class="msg-ts">${ago(m.created_at)}</div></div>`;
+  }).join(''):'';
+  el.scrollTop=el.scrollHeight;
+}
+function subChat(cid){
+  if(rtChan)sb.removeChannel(rtChan);
+  rtChan=sb.channel('chat-'+cid).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:`chat_id=eq.${cid}`},()=>loadMsgs(cid)).subscribe();
+}
+async function sendMsg(){
+  if(!ME||!activeChatId)return;
+  const inp=document.getElementById('chat-inp');const text=inp.value.trim();if(!text)return;inp.value='';
+  await sb.from('messages').insert({chat_id:activeChatId,sender_id:ME.id,content:text});
+}
+function buildActs(txn,cid){
+  const el=document.getElementById('chat-acts');el.innerHTML='';if(!ME)return;
+  const isG=ME.id===txn.gdtg_id,isS=ME.id===txn.seller_id;
+  if(txn.status==='pending'||txn.status==='money_received'){
+    if(isG){
+      if(txn.status==='pending')el.innerHTML+=`<button class="btn btn-green btn-sm" onclick="gAct('${cid}','money_received')"><i class="fa fa-check"></i> Đã nhận tiền người mua</button>`;
+      el.innerHTML+=`<button class="btn btn-gold btn-sm" onclick="gAct('${cid}','done')"><i class="fa fa-flag-checkered"></i> Hoàn tất GD</button>`;
+      el.innerHTML+=`<button class="btn btn-outline btn-sm" onclick="gAct('${cid}','cancel')"><i class="fa fa-times"></i> Huỷ</button>`;
+    }
+    if(isS)el.innerHTML+=`<button class="btn btn-dark btn-sm" onclick="sAct('${cid}')"><i class="fa fa-key"></i> Đã đổi thông tin acc</button>`;
+  }
+}
+async function gAct(cid,action){
+  const{data:c}=await sb.from('chats').select('*,transactions(*)').eq('id',cid).single();const txn=c.transactions;
+  let msg='',ns=txn.status;
+  if(action==='money_received'){ns='money_received';msg=`✅ GDTG đã nhận tiền từ người mua.\n👤 Người bán vui lòng đổi thông tin acc và thông báo trong chat.`;}
+  else if(action==='done'){
+    ns='done';msg=`🎉 GIAO DỊCH HOÀN TẤT!\nCảm ơn cả hai bên đã tin tưởng CFLSHOP.`;
+    await sb.from('accounts').update({status:'sold'}).eq('id',txn.account_id);
+    const{data:imgs}=await sb.from('account_images').select('path').eq('account_id',txn.account_id);
+    if(imgs)for(const i of imgs){if(i.path)await sb.storage.from('acc-images').remove([i.path]);}
+    await sb.from('account_images').delete().eq('account_id',txn.account_id);
+    await pN(txn.buyer_id,`🎉 GD <b>${txn.acc_name}</b> hoàn tất!`);
+    await pN(txn.seller_id,`💰 Đã bán <b>${txn.acc_name}</b> thành công!`);
+    sendTG(`✅ <b>Giao dịch hoàn tất!</b>\n📦 ${txn.acc_name} · ${fP(txn.price)}\n🕐 ${new Date().toLocaleString('vi-VN')}`);
+  }else if(action==='cancel'){
+    ns='cancel';msg=`❌ Giao dịch đã bị huỷ. Liên hệ admin nếu cần.`;
+    await sb.from('accounts').update({status:'available'}).eq('id',txn.account_id);
+  }
+  await sb.from('transactions').update({status:ns}).eq('id',txn.id);
+  await sb.from('chats').update({status:ns==='done'?'done':ns==='cancel'?'cancel':'pending'}).eq('id',cid);
+  await sb.from('messages').insert({chat_id:cid,sender_id:ME.id,msg_type:'system',content:msg});
+  await loadMsgs(cid);buildActs({...txn,status:ns},cid);toast('Đã cập nhật GD','ok');
+}
+async function sAct(cid){
+  await sb.from('messages').insert({chat_id:cid,sender_id:ME.id,msg_type:'system',content:`🔑 Người bán đã đổi thông tin acc.\nNgười mua kiểm tra và báo GDTG để hoàn tất.`});
+  await loadMsgs(cid);
+}
+
+// ══ UPLOAD ══
+function handleImgs(inp){
+  const files=Array.from(inp.files);const prev=document.getElementById('img-prev');
+  files.forEach(f=>{
+    if(uploadImgs.length>=8){toast('Tối đa 8 ảnh','warn');return;}
+    if(f.size>5*1024*1024){toast('Ảnh tối đa 5MB','err');return;}
+    const r=new FileReader();r.onload=e=>{
+      uploadImgs.push({data:e.target.result,file:f});
+      const w=document.createElement('div');w.className='prev-w';
+      const img=document.createElement('img');img.src=e.target.result;
+      const rm=document.createElement('button');rm.className='prev-rm';rm.textContent='×';
+      const idx=uploadImgs.length-1;rm.onclick=()=>{uploadImgs.splice(idx,1);w.remove();};
+      w.appendChild(img);w.appendChild(rm);prev.appendChild(w);
+    };r.readAsDataURL(f);
+  });
+}
+async function doUpload(){
+  if(!ME){openOv('ov-login');return;}if(!sb){toast('Chưa kết nối Supabase','warn');return;}
+  const name=document.getElementById('up-n').value.trim();const price=parseInt(document.getElementById('up-p').value)||0;
+  if(!name||price<10000){toast('Nhập đủ tên và giá (tối thiểu 10.000đ)','warn');return;}
+  const btn=document.getElementById('up-btn');btn.disabled=true;btn.textContent='Đang đăng...';
+  try{
+    const{data:acc}=await sb.from('accounts').insert({seller_id:ME.id,name,server:document.getElementById('up-s').value,rank:document.getElementById('up-r').value,price,guns:parseInt(document.getElementById('up-g').value)||0,skins:parseInt(document.getElementById('up-sk').value)||0,highlights:document.getElementById('up-h').value,description:document.getElementById('up-d').value,status:'available',views:0}).select().single();
+    for(let i=0;i<uploadImgs.length;i++){
+      const img=uploadImgs[i];const path=`${ME.id}/${acc.id}/${Date.now()}-${i}.jpg`;
+      const{data:st}=await sb.storage.from('acc-images').upload(path,img.file,{contentType:img.file.type});
+      if(st){const{data:{publicUrl}}=sb.storage.from('acc-images').getPublicUrl(path);await sb.from('account_images').insert({account_id:acc.id,url:publicUrl,path});}
+    }
+    uploadImgs=[];document.getElementById('img-prev').innerHTML='';
+    ['up-n','up-p','up-g','up-sk','up-h','up-d'].forEach(id=>document.getElementById(id).value='');
+    closeOv('ov-upload');toast(`✅ Đã đăng bán <b>${name}</b>!`,'ok');
+    sendTG(`📤 <b>Acc mới!</b>\n📦 ${name} · ${document.getElementById('up-r').value} · ${fP(price)}\n👤 ${MEP?.display_name}\n🕐 ${new Date().toLocaleString('vi-VN')}`);
+    await pN(ME.id,`📤 Acc <b>${name}</b> đã đăng bán thành công!`);gp('home');
+  }catch(e){toast('Lỗi: '+e.message,'err');}
+  btn.disabled=false;btn.innerHTML='<i class="fa fa-upload"></i> Đăng Bán';
+}
+
+// ══ GDTG PAGE ══
+async function loadGdtg(){
+  if(!sb){document.getElementById('gdtg-list').innerHTML='<div class="empty"><i class="fa fa-plug"></i><h3>Chưa kết nối</h3></div>';return;}
+  const{data:gs}=await sb.from('profiles').select('*').eq('role','gdtg');
+  document.getElementById('gdtg-list').innerHTML=gs&&gs.length?gs.map(g=>`
+    <div class="gdtg-card">
+      <div class="gc-av">${g.display_name[0]}</div>
+      <div style="flex:1">
+        <div style="font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:4px">
+          ${g.display_name}<span class="tag tag-gdtg">GDTG</span>${g.verified?'<i class="fa fa-circle-check" style="color:var(--green)"></i>':''}
+        </div>
+        <div style="font-size:13px;color:var(--text2);font-weight:600;line-height:1.7">${g.gdtg_info||'Chưa có thông tin xác minh'}</div>
+        <div style="display:flex;gap:16px;margin-top:8px;font-size:12px;font-weight:700;color:var(--text3);flex-wrap:wrap">
+          <span><i class="fa fa-star" style="color:var(--gold)"></i> ${g.rating||'5.0'}</span>
+          <span><i class="fa fa-handshake"></i> ${g.txn_count||0} GD</span>
+          <span><i class="fa fa-phone"></i> ${g.phone||'N/A'}</span>
+          <span><i class="fab fa-telegram"></i> ${g.telegram||'N/A'}</span>
+        </div>
+      </div>
+    </div>`).join(''):'<div class="empty"><i class="fa fa-user-shield"></i><h3>Chưa có GDTG</h3></div>';
+}
+
+// ══ PROFILE ══
+async function loadProfile(){
+  if(!ME){gp('home');return;}
+  await loadP(ME.id);const p=MEP;
+  const{count:aC}=await sb.from('accounts').select('*',{count:'exact',head:true}).eq('seller_id',ME.id);
+  const{count:tC}=await sb.from('transactions').select('*',{count:'exact',head:true}).or(`buyer_id.eq.${ME.id},seller_id.eq.${ME.id}`);
+  document.getElementById('p-hd').innerHTML=`
+    <div class="p-av">${(p?.display_name||ME.email)[0].toUpperCase()}</div>
+    <div style="flex:1">
+      <div style="font-family:'Barlow Condensed';font-size:22px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:2px">
+        ${p?.display_name||ME.email.split('@')[0]}
+        ${p?.role==='admin'?'<span class="tag tag-admin">ADMIN</span>':''}
+        ${p?.role==='gdtg'?'<span class="tag tag-gdtg">GDTG</span>':''}
+      </div>
+      <div style="font-size:12px;font-weight:700;color:var(--text3)">@${p?.username||'?'} · ${ME.email}</div>
+      <div class="pst-row">
+        <div class="pst"><div class="pst-n">${aC||0}</div><div class="pst-l">Đã Đăng</div></div>
+        <div class="pst"><div class="pst-n">${p?.sold_count||0}</div><div class="pst-l">Đã Bán</div></div>
+        <div class="pst"><div class="pst-n">${p?.buy_count||0}</div><div class="pst-l">Đã Mua</div></div>
+        <div class="pst"><div class="pst-n">${tC||0}</div><div class="pst-l">Giao Dịch</div></div>
+      </div>
+    </div>`;
+  document.getElementById('ed-dn').value=p?.display_name||'';
+  document.getElementById('ed-ph').value=p?.phone||'';
+  document.getElementById('ed-so').value=p?.social||'';
+  document.getElementById('ed-tg').value=p?.telegram||'';
+}
+async function savePro(){
+  if(!ME||!sb)return;
+  const{error}=await sb.from('profiles').update({display_name:document.getElementById('ed-dn').value.trim(),phone:document.getElementById('ed-ph').value.trim(),social:document.getElementById('ed-so').value.trim(),telegram:document.getElementById('ed-tg').value.trim()}).eq('id',ME.id);
+  if(error){toast('Lỗi: '+error.message,'err');return;}
+  await loadP(ME.id);updateNav();toast('✅ Đã lưu thông tin!','ok');
+}
+
+// ══ MY ACC ══
+async function loadMyAcc(){
+  if(!ME||!sb){gp('home');return;}
+  const{data}=await sb.from('accounts').select('*,profiles(display_name),account_images(url)').eq('seller_id',ME.id).order('created_at',{ascending:false});
+  document.getElementById('my-grid').innerHTML=data&&data.length?data.map(a=>cardH(a,a.account_images)).join(''):`<div class="empty"><i class="fa fa-gamepad"></i><h3>Chưa đăng acc nào</h3></div>`;
+}
+
+// ══ TRANSACTIONS ══
+async function loadTxns(){
+  if(!ME||!sb)return;
+  let q=sb.from('transactions').select('*').or(`buyer_id.eq.${ME.id},seller_id.eq.${ME.id}`);
+  if(txnF==='buy')q=sb.from('transactions').select('*').eq('buyer_id',ME.id);
+  if(txnF==='sell')q=sb.from('transactions').select('*').eq('seller_id',ME.id);
+  if(txnF==='pending')q=sb.from('transactions').select('*').or(`buyer_id.eq.${ME.id},seller_id.eq.${ME.id}`).eq('status','pending');
+  const{data:txns}=await q.order('created_at',{ascending:false});
+  const{data:chats}=await sb.from('chats').select('id,transaction_id').in('transaction_id',(txns||[]).map(t=>t.id));
+  const cmap=Object.fromEntries((chats||[]).map(c=>[c.transaction_id,c.id]));
+  const el=document.getElementById('txn-list');
+  if(!txns||!txns.length){el.innerHTML='<div class="empty"><i class="fa fa-receipt"></i><h3>Chưa có giao dịch</h3></div>';return;}
+  el.innerHTML=txns.map(t=>{
+    const iB=t.buyer_id===ME.id;const cid=cmap[t.id];
+    return`<div class="txn-item">
+      <div class="ti-ico ${t.status==='done'?(iB?'ti-buy':'ti-sell'):'ti-pend'}"><i class="fa fa-${t.status==='done'?'check':t.status==='cancel'?'times':'clock'}"></i></div>
+      <div style="flex:1"><div style="font-size:14px;font-weight:800;margin-bottom:2px">${t.acc_name}</div><div style="font-size:12px;font-weight:700;color:var(--text3)">${iB?'Đã mua':'Đã bán'} · ${ago(t.created_at)}</div></div>
+      <div style="text-align:right">
+        <div style="font-family:'Barlow Condensed';font-size:20px;font-weight:800;color:${iB?'var(--red2)':'var(--green)'}">
+          ${iB?'−':'+'}${fP(t.price)}
+        </div>
+        <span class="sbadge ${t.status==='done'?'sb-done':t.status==='cancel'?'sb-cancel':'sb-pend'}" style="display:inline-block;margin-top:4px">${t.status==='done'?'Hoàn thành':t.status==='cancel'?'Đã huỷ':'Đang xử lý'}</span>
+        ${cid?`<br><button class="btn btn-dark btn-sm" style="margin-top:6px" onclick="openChat('${cid}',null)"><i class="fa fa-comments"></i></button>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+function txnT(v,el){txnF=v;document.querySelectorAll('.tabs .tab').forEach(t=>t.classList.remove('on'));el.classList.add('on');loadTxns();}
+
+// ══ CHAT LIST ══
+async function loadChatList(){
+  if(!ME||!sb)return;
+  const{data:ps}=await sb.from('chat_participants').select('chat_id').eq('user_id',ME.id);
+  if(!ps||!ps.length){document.getElementById('chat-list').innerHTML='<div class="empty"><i class="fa fa-comment-slash"></i><h3>Chưa có hộp chat</h3></div>';return;}
+  const{data:cs}=await sb.from('chats').select('*,transactions(price,status)').in('id',ps.map(p=>p.chat_id)).order('created_at',{ascending:false});
+  document.getElementById('chat-list').innerHTML=cs&&cs.length?cs.map(c=>`
+    <div class="cl-item" onclick="openChat('${c.id}',null)">
+      <div class="cl-ico">💬</div>
+      <div style="flex:1"><div style="font-size:14px;font-weight:800;margin-bottom:2px">${c.acc_name}</div><div style="font-size:12px;font-weight:700;color:var(--text3)">${ago(c.created_at)}</div></div>
+      <div style="text-align:right">
+        <span class="sbadge ${c.status==='done'?'sb-done':c.status==='cancel'?'sb-cancel':'sb-pend'}">${c.status==='done'?'Xong':c.status==='cancel'?'Huỷ':'Đang xử lý'}</span>
+        <div style="font-family:'Barlow Condensed';font-size:18px;font-weight:800;color:var(--gold);margin-top:4px">${fP(c.transactions?.price||0)}</div>
+      </div>
+    </div>`).join(''):'<div class="empty"><i class="fa fa-comment-slash"></i><h3>Chưa có chat</h3></div>';
+}
+
+// ══ NOTIFICATIONS ══
+async function pN(uid,content){if(!sb||!uid)return;await sb.from('notifications').insert({user_id:uid,content});}
+async function openNotifs(){
+  if(!ME){openOv('ov-login');return;}
+  const{data:ns}=await sb.from('notifications').select('*').eq('user_id',ME.id).order('created_at',{ascending:false}).limit(30);
+  const el=document.getElementById('notif-b');
+  el.innerHTML=ns&&ns.length?ns.map(n=>`
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600;color:${n.is_read?'var(--text3)':'var(--text)'};line-height:1.6">
+      ${n.content}<div style="font-size:10px;color:var(--text3);margin-top:2px">${ago(n.created_at)}</div>
+    </div>`).join(''):'<div class="empty" style="padding:30px"><i class="fa fa-bell-slash"></i><h3>Chưa có thông báo</h3></div>';
+  await sb.from('notifications').update({is_read:true}).eq('user_id',ME.id).eq('is_read',false);
+  document.getElementById('bdot').style.display='none';openOv('ov-notif');
+}
+async function checkUnread(){
+  if(!ME||!sb)return;
+  const{count}=await sb.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',ME.id).eq('is_read',false);
+  document.getElementById('bdot').style.display=count>0?'block':'none';
+}
+
+// ══ ADMIN ══
+async function loadAdmin(){
+  if(!ME||(MEP?.role!=='admin'&&MEP?.role!=='gdtg')){gp('home');return;}
+  await loadAdmUsers();
+}
+async function loadAdmUsers(){
+  const{data:us}=await sb.from('profiles').select('*').order('created_at');
+  document.getElementById('adm-users').innerHTML=us&&us.length?`
+    <table class="atable"><tr><th>Tên</th><th>Username</th><th>SĐT</th><th>Role</th><th>Hành Động</th></tr>
+    ${us.map(u=>`<tr>
+      <td style="font-weight:700">${u.display_name}</td>
+      <td style="color:var(--text3)">@${u.username||'?'}</td>
+      <td>${u.phone||'—'}</td>
+      <td><span class="tag ${u.role==='admin'?'tag-admin':u.role==='gdtg'?'tag-gdtg':'tag-new'}">${u.role}</span></td>
+      <td style="display:flex;gap:6px">
+        ${MEP?.role==='admin'&&u.role==='user'?`<button class="btn btn-dark btn-sm" onclick="setRole('${u.id}','gdtg')">Set GDTG</button>`:''}
+        ${MEP?.role==='admin'&&u.role==='gdtg'?`<button class="btn btn-outline btn-sm" onclick="setRole('${u.id}','user')">Bỏ GDTG</button>`:''}
+      </td>
+    </tr>`).join('')}
+    </table>`:'<div class="empty"><i class="fa fa-users"></i><h3>Chưa có user</h3></div>';
+}
+async function setRole(uid,role){await sb.from('profiles').update({role}).eq('id',uid);toast('Đã cập nhật role','ok');await loadAdmUsers();}
+function aT(v,el){
+  document.querySelectorAll('#page-admin .tab').forEach(t=>t.classList.remove('on'));el.classList.add('on');
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('on'));document.getElementById('adm-'+v).classList.add('on');
+  if(v==='users')loadAdmUsers();
+  if(v==='accs'){sb.from('accounts').select('*,profiles(display_name),account_images(url)').order('created_at',{ascending:false}).then(({data})=>{document.getElementById('adm-accs').innerHTML=data?`<div class="acc-grid">${data.map(a=>cardH(a,a.account_images)).join('')}</div>`:''});}
+  if(v==='txns'){sb.from('transactions').select('*').order('created_at',{ascending:false}).then(({data})=>{document.getElementById('adm-txns').innerHTML=data&&data.length?`<table class="atable"><tr><th>Acc</th><th>Giá</th><th>Trạng Thái</th><th>Thời Gian</th></tr>${data.map(t=>`<tr><td style="font-weight:700">${t.acc_name}</td><td style="font-family:'Barlow Condensed';font-size:18px;color:var(--gold)">${fP(t.price)}</td><td><span class="sbadge ${t.status==='done'?'sb-done':t.status==='cancel'?'sb-cancel':'sb-pend'}">${t.status}</span></td><td style="color:var(--text3)">${ago(t.created_at)}</td></tr>`).join('')}</table>`:'<div class="empty"><i class="fa fa-receipt"></i><h3>Chưa có GD</h3></div>';});}
+  if(v==='bot'){const c=JSON.parse(localStorage.getItem('cfl_tg')||'{}');document.getElementById('tg-tok').value=c.token||'';document.getElementById('tg-cid').value=c.chatid||'';}
+}
+
+// ══ TELEGRAM ══
+function saveTg(){const c={token:document.getElementById('tg-tok').value.trim(),chatid:document.getElementById('tg-cid').value.trim()};localStorage.setItem('cfl_tg',JSON.stringify(c));toast('Đã lưu cấu hình TG','ok');}
+async function testTg(){const r=document.getElementById('tg-res');r.style.display='block';r.textContent='Đang gửi...';const ok=await sendTG(`🤖 <b>CFLSHOP Bot hoạt động!</b>\n✅ ${new Date().toLocaleString('vi-VN')}`);r.textContent=ok?'✅ Gửi thành công!':'❌ Lỗi — Kiểm tra Token và Chat ID';toast(ok?'Bot hoạt động!':'Lỗi bot',ok?'ok':'err');}
+async function sendTG(msg){const c=JSON.parse(localStorage.getItem('cfl_tg')||'{}');if(!c.token||!c.chatid)return false;try{const r=await fetch(`https://api.telegram.org/bot${c.token}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:c.chatid,text:msg,parse_mode:'HTML'})});return r.ok;}catch{return false;}}
+
+// ══ REALTIME ══
+function subscribeRT(){
+  if(!sb||!ME)return;
+  sb.channel('rt-notifs').on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:`user_id=eq.${ME.id}`},()=>checkUnread()).subscribe();
+}
+
+// ══ INIT ══
+async function init(){
+  if(initSB()){
+    const{data:{session}}=await sb.auth.getSession();
+    if(session){ME=session.user;await loadP(ME.id);subscribeRT();await checkUnread();}
+  }
+  updateNav();loadHome();
+  // Load TG config
+  const tgc=JSON.parse(localStorage.getItem('cfl_tg')||'{}');
+  if(document.getElementById('tg-tok'))document.getElementById('tg-tok').value=tgc.token||'';
+  if(document.getElementById('tg-cid'))document.getElementById('tg-cid').value=tgc.chatid||'';
+}
+init();
+</script>
+</body>
+</html>
