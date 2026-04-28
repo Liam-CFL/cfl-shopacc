@@ -549,23 +549,36 @@ footer{background:var(--dark2);border-top:1px solid var(--border);padding:40px 2
   <div class="sec">
     <div class="sec-hd"><div class="sec-title">🎮 Danh Mục</div></div>
     <div class="cat-grid">
-      <div class="cat-card" style="background:linear-gradient(135deg,#1a0508,#0d0d0f)" onclick="gp('market');filtCat('vip')">
-        <div class="cat-card-bg">👑</div><div class="cat-card-overlay"></div>
-        <div class="cat-card-content"><div class="cat-card-name">VIP / Nguyên Soái</div><div class="cat-card-count">Rank cao nhất</div></div>
-        <div class="cat-card-btn"><span class="tag tag-vip">HOT</span></div>
+      <div class="cat-card" style="background:linear-gradient(135deg,#2a0a00,#1a0505,#0d0d0f)" onclick="gp('market');filtCat('vip')">
+        <div class="cat-card-bg" style="font-size:56px">👑</div><div class="cat-card-overlay"></div>
+        <div class="cat-card-content">
+          <div class="cat-card-name" style="color:var(--gold2)">ACC VIP</div>
+          <div class="cat-card-count" style="color:var(--gold);font-weight:700">Nguyên Soái · Đại Tướng · Thiếu Tướng</div>
+        </div>
+        <div class="cat-card-btn"><span class="tag tag-vip">HOT 🔥</span></div>
       </div>
-      <div class="cat-card" style="background:linear-gradient(135deg,#0a100a,#0d0d0f)" onclick="gp('market');filtCat('mid')">
-        <div class="cat-card-bg">⚔️</div><div class="cat-card-overlay"></div>
-        <div class="cat-card-content"><div class="cat-card-name">Tầm Trung</div><div class="cat-card-count">Đại Tá – Đại Tướng</div></div>
+      <div class="cat-card" style="background:linear-gradient(135deg,#001a10,#000d0a,#0d0d0f)" onclick="gp('market');filtCat('mid')">
+        <div class="cat-card-bg" style="font-size:56px">⚔️</div><div class="cat-card-overlay"></div>
+        <div class="cat-card-content">
+          <div class="cat-card-name">ACC TẦM TRUNG</div>
+          <div class="cat-card-count">Đại Tá · Thiếu Tá · Trung Úy</div>
+        </div>
+        <div class="cat-card-btn"><span class="tag tag-new">Phổ Biến</span></div>
       </div>
-      <div class="cat-card" style="background:linear-gradient(135deg,#080a14,#0d0d0f)" onclick="gp('market');filtCat('basic')">
-        <div class="cat-card-bg">🎯</div><div class="cat-card-overlay"></div>
-        <div class="cat-card-content"><div class="cat-card-name">Cơ Bản</div><div class="cat-card-count">Giá rẻ dưới 300k</div></div>
+      <div class="cat-card" style="background:linear-gradient(135deg,#00081a,#00050d,#0d0d0f)" onclick="gp('market');filtCat('basic')">
+        <div class="cat-card-bg" style="font-size:56px">🎯</div><div class="cat-card-overlay"></div>
+        <div class="cat-card-content">
+          <div class="cat-card-name">ACC CƠ BẢN</div>
+          <div class="cat-card-count">Giá rẻ · Phù hợp tân thủ</div>
+        </div>
       </div>
-      <div class="cat-card" style="background:linear-gradient(135deg,#150808,#0d0d0f)" onclick="gp('gdtg')">
-        <div class="cat-card-bg">🛡️</div><div class="cat-card-overlay"></div>
-        <div class="cat-card-content"><div class="cat-card-name">Giao Dịch Trung Gian</div><div class="cat-card-count">An toàn 100%</div></div>
-        <div class="cat-card-btn"><span class="tag tag-new">Uy Tín</span></div>
+      <div class="cat-card" style="background:linear-gradient(135deg,#1a0808,#0d0505,#0d0d0f)" onclick="gp('gdtg')">
+        <div class="cat-card-bg" style="font-size:56px">🛡️</div><div class="cat-card-overlay"></div>
+        <div class="cat-card-content">
+          <div class="cat-card-name">TRUNG GIAN GD</div>
+          <div class="cat-card-count">Bảo đảm an toàn 100%</div>
+        </div>
+        <div class="cat-card-btn"><span class="tag tag-admin">Uy Tín</span></div>
       </div>
     </div>
   </div>
@@ -1212,24 +1225,56 @@ function handleImgs(inp){
   });
 }
 async function doUpload(){
-  if(!ME){openOv('ov-login');return;}if(!sb){toast('Chưa kết nối Supabase','warn');return;}
-  const name=document.getElementById('up-n').value.trim();const price=parseInt(document.getElementById('up-p').value)||0;
-  if(!name||price<10000){toast('Nhập đủ tên và giá (tối thiểu 10.000đ)','warn');return;}
-  const btn=document.getElementById('up-btn');btn.disabled=true;btn.textContent='Đang đăng...';
+  if(!ME){openOv('ov-login');return;}
+  if(!sb){toast('Chưa kết nối Supabase','warn');return;}
+  const getName=id=>{const el=document.getElementById(id);return el?el.value.trim():'';}
+  const getNum=id=>{const el=document.getElementById(id);return el?parseInt(el.value)||0:0;}
+  const name=getName('up-n');
+  const price=getNum('up-p');
+  const server=getName('up-s')||'Server 1';
+  const rank=getName('up-r')||'Tân Binh';
+  const guns=getNum('up-g');
+  const skins=getNum('up-sk');
+  const highlights=getName('up-h');
+  const desc=getName('up-d');
+  if(!name){toast('Nhập tên tài khoản!','warn');return;}
+  if(price<10000){toast('Giá tối thiểu 10.000đ!','warn');return;}
+  const btn=document.getElementById('up-btn');
+  if(btn){btn.disabled=true;btn.textContent='Đang đăng...';}
   try{
-    const{data:acc}=await sb.from('accounts').insert({seller_id:ME.id,name,server:document.getElementById('up-s').value,rank:document.getElementById('up-r').value,price,guns:parseInt(document.getElementById('up-g').value)||0,skins:parseInt(document.getElementById('up-sk').value)||0,highlights:document.getElementById('up-h').value,description:document.getElementById('up-d').value,status:'available',views:0}).select().single();
+    const{data:acc,error:accErr}=await sb.from('accounts').insert({
+      seller_id:ME.id,name,server,rank,price,guns,skins,
+      highlights,description:desc,status:'available',views:0
+    }).select().single();
+    if(accErr)throw accErr;
+    // Upload images
     for(let i=0;i<uploadImgs.length;i++){
-      const img=uploadImgs[i];const path=`${ME.id}/${acc.id}/${Date.now()}-${i}.jpg`;
-      const{data:st}=await sb.storage.from('acc-images').upload(path,img.file,{contentType:img.file.type});
-      if(st){const{data:{publicUrl}}=sb.storage.from('acc-images').getPublicUrl(path);await sb.from('account_images').insert({account_id:acc.id,url:publicUrl,path});}
+      const img=uploadImgs[i];
+      const path=`${ME.id}/${acc.id}/${Date.now()}-${i}.jpg`;
+      try{
+        const{data:st}=await sb.storage.from('acc-images').upload(path,img.file,{contentType:img.file.type});
+        if(st){
+          const{data:{publicUrl}}=sb.storage.from('acc-images').getPublicUrl(path);
+          await sb.from('account_images').insert({account_id:acc.id,url:publicUrl,path});
+        }
+      }catch(imgErr){console.warn('Image upload error:',imgErr);}
     }
-    uploadImgs=[];document.getElementById('img-prev').innerHTML='';
-    ['up-n','up-p','up-g','up-sk','up-h','up-d'].forEach(id=>document.getElementById(id).value='');
-    closeOv('ov-upload');toast(`✅ Đã đăng bán <b>${name}</b>!`,'ok');
-    sendTG(`📤 <b>Acc mới!</b>\n📦 ${name} · ${document.getElementById('up-r').value} · ${fP(price)}\n👤 ${MEP?.display_name}\n🕐 ${new Date().toLocaleString('vi-VN')}`);
-    await pN(ME.id,`📤 Acc <b>${name}</b> đã đăng bán thành công!`);gp('home');
-  }catch(e){toast('Lỗi: '+e.message,'err');}
-  btn.disabled=false;btn.innerHTML='<i class="fa fa-upload"></i> Đăng Bán';
+    uploadImgs=[];
+    const prev=document.getElementById('img-prev');
+    if(prev)prev.innerHTML='';
+    ['up-n','up-p','up-g','up-sk','up-h','up-d'].forEach(id=>{
+      const el=document.getElementById(id);if(el)el.value='';
+    });
+    closeOv('ov-upload');
+    toast(`✅ Đã đăng bán <b>${name}</b> thành công!`,'ok');
+    sendTG(`📤 <b>Acc mới đăng bán!</b>\n📦 ${name}\n🏆 ${rank} · ${server}\n💰 ${fP(price)}\n👤 ${MEP?.display_name||'?'}\n🕐 ${new Date().toLocaleString('vi-VN')}`);
+    await pN(ME.id,`📤 Acc <b>${name}</b> đã được đăng bán thành công!`);
+    gp('home');
+  }catch(e){
+    console.error('Upload error:',e);
+    toast('Lỗi đăng bán: '+(e.message||e),'err');
+  }
+  if(btn){btn.disabled=false;btn.innerHTML='<i class="fa fa-upload"></i> Đăng Bán';}
 }
 
 // ══ GDTG PAGE ══
